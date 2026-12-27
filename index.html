@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Sin Fondo Norte y Sur</title>
+<meta name="claude:search" content="Juego de mesa en 3D sobre la deuda de los países del Sur, para jugar en el celular de 3 a 6 personas pasándose el teléfono o contra la máquina. Fichas de animales presidentes, dados que ruedan, terrenos, industrias, préstamos, lingotes y equipos contra la Banca, una caja fuerte con dientes. Tablero de 40 casillas sobre una mesa de madera que se puede girar y acercar. También: juego de la deuda eterna, juego económico de tablero.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Juego de mesa en 3D para jugar en línea con amigos, cada quien desde su teléfono. Crea una sala y comparte el enlace.">
+<meta property="og:title" content="Sin Fondo: Norte y Sur"><meta property="og:description" content="Entra a mi sala y juguemos contra la Banca. No hay que registrarse."><meta property="og:type" content="website"><meta property="og:url" content="https://herreraperezeric-stack.github.io/sin-fondo/"><meta property="og:image" content="https://herreraperezeric-stack.github.io/sin-fondo/vista.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><link rel="canonical" href="https://herreraperezeric-stack.github.io/sin-fondo/"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#2c0d16"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Sin Fondo">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icono-192.png"><link rel="apple-touch-icon" href="icono-192.png"><link rel="stylesheet" href="lib/letras.css">
+<style>
+/* Una sola mesa de noche cálida en los dos temas: madera y vino, papel crema, amarillo de sello */
+:root{color-scheme:light;--vino:#4a1a24;--hondo:#2c0d16;--papel:#fff3e9;--tinta:#2b0d14;--amar:#ffc233;--rojo:#b0161b;--claro:#fff6ee;--nar:#c9600c;--ver:#2f7d3a;--ama:#8f6a00;--cel:#1f73ad;--lil:#7a3fb0}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--vino);color:var(--claro);font:400 16px/1.45 Asap,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,p{margin:0}h1,h2,h3{font-family:"Sansita Swashed",Georgia,serif;font-weight:800;line-height:1.05}
+button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation}img{display:block}
+:focus-visible{outline:3px solid var(--amar);outline-offset:2px}[hidden]{display:none!important}
+#lienzo{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:0}
+.bt{min-height:46px;border:0;border-radius:14px;background:linear-gradient(#ffd462,#ffb81c);color:var(--tinta);font-weight:700;padding:6px 10px;line-height:1.15;box-shadow:0 4px 0 #a8650a,0 8px 16px #0005,inset 0 1px 0 #fff8}
+.bt:active{transform:translateY(3px);box-shadow:0 1px 0 #a8650a,inset 0 1px 0 #fff8}.bt.b{background:linear-gradient(#fffaf4,#f4dfcf);box-shadow:0 4px 0 #b08a78,0 8px 16px #0005}.bt.b:active{box-shadow:0 1px 0 #b08a78}
+.bt small{display:block;font-weight:600;font-size:13px;margin-top:2px}.bt:disabled,.bt:disabled:active{background:#5d2f39;color:var(--claro);box-shadow:none;transform:none;cursor:not-allowed}
+.ca{border-radius:50%;overflow:hidden;flex:none;box-shadow:inset 0 -3px 5px #0004}.ca img{width:100%;height:100%}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="lienzo" tabindex="-1" aria-label="Tablero en 3D. Arrastra para girarlo y pellizca para acercarte."></canvas>
+
+<style>
+#portada{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
+#portada h1{font-size:clamp(44px,13vw,84px);text-align:center;line-height:.9;padding:calc(14px + env(safe-area-inset-top,0px)) 14px 0;text-shadow:0 3px 0 #0006,0 8px 26px #000a}#portada h1 small{display:block;font-size:.46em;color:var(--amar);line-height:1.15}
+#panel{pointer-events:auto;align-self:center;width:100%;max-width:560px;background:#2c0d16f2;border-radius:24px 24px 0 0;padding:14px 12px calc(14px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px;box-shadow:0 -10px 40px #0007;max-height:70%;overflow-y:auto}
+#panel>p{text-align:center;font-size:15px;line-height:1.35}
+#asientos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.as{border:0;border-radius:15px;padding:5px 3px 6px 5px;background:#ffffff14;display:grid;grid-template-columns:38px minmax(0,1fr);gap:0 5px;align-items:center;text-align:start;min-height:58px;line-height:1.15}
+.as .ca{width:38px;height:38px;grid-row:span 2}.as b{font:700 14.5px/1.15 "Asap Condensed",Asap,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;align-self:end}.as span:last-child{font-size:14px;align-self:start}
+.as.p{background:linear-gradient(#ffd462,#ffb81c);color:var(--tinta)}.as.m{background:var(--papel);color:var(--tinta)}.as.v .ca{opacity:.35;filter:grayscale(1)}
+#panel>div{display:flex;flex-direction:column;gap:10px}#panel .tx{text-align:center;font-size:15px;line-height:1.35}#panel .atras{border:0;background:none;min-height:44px;font-weight:600;text-decoration:underline;text-underline-offset:4px;align-self:center;padding:0 14px}
+#panel label.c{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:15px}#panel label.c input{height:50px;border:0;border-radius:12px;background:var(--papel);color:var(--tinta);padding:0 14px;font-size:18px;font-weight:700}#ucod{text-transform:uppercase;letter-spacing:.28em;text-align:center;font-size:26px!important}
+#uerr{background:#f7c3b8;color:var(--tinta);border-radius:12px;padding:8px 12px;font-size:15px;line-height:1.35}
+#v-sala label.c{flex-direction:row;align-items:center;gap:12px}#v-sala label.c input{flex:1;height:44px}#v-sala label.c span{flex:none}#panel:has(#v-sala:not([hidden])){max-height:80%}
+#codigo{display:grid;grid-template-columns:minmax(0,1fr) 88px;gap:10px;align-items:center;background:var(--papel);color:var(--tinta);border-radius:16px;padding:8px 10px}#codigo b{display:block;font-size:34px;letter-spacing:.12em;line-height:1.1}#codigo small{font-size:14px;line-height:1.3;display:block}#codigo img{width:88px;height:88px;image-rendering:pixelated;border-radius:6px}#codigo .bt{width:100%;margin-top:7px;min-height:44px}
+.as.yo{box-shadow:0 0 0 3px var(--claro)}.as:disabled{cursor:default}.as.ido{opacity:.6}
+#anf{display:grid;grid-template-columns:1fr 1fr;gap:7px}#anf>*{min-height:46px;border-radius:12px;background:#ffffff14;border:0;font-weight:600}#maq{display:flex;align-items:center;justify-content:space-between;padding:0 4px;font-size:15px}#maq button{width:40px;height:44px;border:0;background:none;font-size:24px;font-weight:700}
+#aviso1{position:fixed;left:50%;top:calc(46px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:var(--amar);color:var(--tinta);font-weight:700;border-radius:20px;padding:8px 18px;z-index:9;box-shadow:0 6px 20px #0008;max-width:92vw;text-align:center}
+#bot .esp{grid-column:1/-1;align-self:center;text-align:center;opacity:.85}.eq em .tu{color:var(--tinta);font-weight:700}
+#ops{display:grid;grid-template-columns:1fr 1fr;gap:7px}#ops button{min-height:44px;border:0;border-radius:12px;background:#ffffff14;font-weight:600}
+.fila{display:flex;gap:9px}.fila .bt{flex:1;min-height:54px}#empezar{font-size:19px}
+</style>
+<section id="portada">
+  <h1>Sin Fondo<small>Norte y Sur</small></h1>
+  <div id="panel">
+    <div id="v-inicio">
+      <p class="tx" id="que">Levanta industrias en el Sur y en el Norte, y júntate con otros países si quieres ganarle a la Banca.</p>
+      <button class="bt" id="volver" hidden></button>
+      <button class="bt" id="crear">Crear sala en línea</button>
+      <button class="bt b" id="unir">Unirme a una sala</button>
+      <button class="bt b" id="local">Jugar en este teléfono</button>
+    </div>
+    <div id="v-local" hidden>
+      <p class="tx">Se pasan el mismo teléfono o juegan contra la máquina. Toca a cada país para elegir quién juega.</p>
+      <div id="asientos"></div>
+      <div id="ops"><button id="mono" aria-pressed="true"></button><button id="nombres">Cambiar nombres</button></div>
+      <div class="fila"><button class="bt" id="empezar">Empezar</button><button class="bt b" id="seguir" hidden>Seguir partida</button></div>
+      <button class="atras">Atrás</button>
+    </div>
+    <div id="v-unir" hidden>
+      <label class="c">Código de la sala<input id="ucod" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text"></label>
+      <label class="c">Tu nombre<input id="unom" maxlength="11" autocomplete="nickname"></label>
+      <p id="uerr" role="alert" hidden></p>
+      <button class="bt" id="entrar">Entrar</button><button class="atras">Atrás</button>
+    </div>
+    <div id="v-sala" hidden>
+      <div id="codigo"><div><small>Código de la sala</small><b id="cod"></b><button class="bt" id="compartir">Compartir enlace</button></div><img id="qr" alt="Código QR para entrar a la sala"></div>
+      <label class="c"><span>Tu nombre</span><input id="snom" maxlength="11" autocomplete="nickname"></label>
+      <div class="tx" id="stx"></div><div id="sillas" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px"></div>
+      <div id="anf"><div id="maq"><button id="maqm" aria-label="Menos máquinas">−</button><span id="maqt"></span><button id="maqp" aria-label="Más máquinas">+</button></div><button id="smono"></button></div>
+      <button class="bt" id="arrancar"></button><button class="atras" id="salir">Salir de la sala</button>
+    </div>
+  </div>
+</section>
+
+<style>
+#mesa{position:fixed;inset:0;padding-top:env(safe-area-inset-top,0px);display:flex;flex-direction:column;pointer-events:none;max-width:760px;margin:auto}#mesa>*{pointer-events:auto;position:relative}#mesa::before{content:"";position:absolute;inset:0 0 auto;height:120px;background:linear-gradient(#2c0d16f0,#2c0d16a0 45%,#2c0d1600);pointer-events:none}
+#cab{display:flex;align-items:center;justify-content:space-between;padding:0 10px;height:42px;text-shadow:0 2px 6px #000a}#cab h1{font-size:22px}#cab p{font-weight:600;font-size:15px}
+#cab button{min-height:42px;padding:0 4px;border:0;background:none;color:var(--claro);font-weight:700;text-decoration:underline;text-underline-offset:4px;text-shadow:inherit}
+#eqs{display:flex;flex-wrap:wrap;gap:5px;padding:0 6px}
+.eq{flex:1 1 calc(33.3% - 5px);border:0;text-align:start;background:#fff3e9f0;color:var(--tinta);border-radius:13px;padding:3px 7px 3px 3px;display:flex;gap:6px;align-items:center;font:600 13px/1.15 "Asap Condensed",Asap,sans-serif;box-shadow:0 3px 10px #0006;min-height:42px}
+.eq.ya{background:linear-gradient(#ffd462,#ffb81c);box-shadow:0 0 0 2px #fff,0 3px 10px #0006}.eq.no{opacity:.55}
+.eq .hs{display:flex;flex:none}.eq .ca{width:36px;height:36px}.eq .ca+.ca{margin-left:-15px}.eq .ca.t{box-shadow:0 0 0 2px var(--rojo)}
+.eq .k{flex:1}.eq .k b{display:flex;justify-content:space-between;align-items:center;font-size:17px;line-height:1.1;gap:4px}.eq .k b span{display:flex;align-items:center;font-size:14px;gap:1px}.eq .k b img{width:17px;height:17px;flex:none}.eq em{font-style:normal;color:#9b1015;white-space:nowrap}
+@media(max-width:420px){.eq{padding:3px 6px 3px 3px;gap:4px}.eq .ca{width:33px;height:33px}.eq .k b{font-size:16px;gap:1px}.eq .k b span{font-size:13px}}
+#eqs.c4 .eq{flex-basis:calc(50% - 5px)}#eqs .eq.gr{flex-basis:calc(50% - 5px)}
+#hueco{flex:1;pointer-events:none!important;position:relative;min-height:40px;display:flex;align-items:flex-end;justify-content:space-between;gap:8px;padding:0 8px 8px}
+#log{list-style:none;margin:0;padding:6px 12px;font-size:14px;line-height:1.25;background:#2c0d16d9;border-radius:14px;max-width:calc(100% - 104px)}#log:empty{display:none}#log li:not(:last-child){opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ver{pointer-events:auto;margin-left:auto;flex:none;border:0;border-radius:22px;min-height:44px;padding:0 14px;background:#2c0d16d9;font-weight:700}
+#carta{margin:0 6px 8px;background:var(--papel);color:var(--tinta);border-radius:20px;padding:12px;display:flex;flex-direction:column;gap:7px;max-height:min(49vh,420px);overflow-y:auto;box-shadow:0 10px 34px #0009;animation:sube .22s;position:relative;flex:none}
+@keyframes sube{from{transform:translateY(24px);opacity:0}}
+#carta .ct{display:flex;align-items:center;gap:10px}#carta .ct>img{width:72px;height:72px;flex:none;margin:-4px 0;filter:drop-shadow(0 4px 4px #0003)}#carta .ct>.ca{width:60px;height:60px}#carta h2{font-size:25px;flex:1}
+#carta p{font-size:15px;line-height:1.35}#carta .ef{font-weight:700}#carta .x{min-width:44px;min-height:44px;border:0;border-radius:50%;background:#0000000f;font-size:22px;line-height:1;align-self:flex-start}
+#carta.mal{background:#f7c3b8}#carta.bien,#carta.cobro,#carta.compra{background:#ffe6a3}#carta.mano{background:#ffd3c8}#carta.letra{background:#d3dbf8}
+.li{display:flex;flex-direction:column;gap:5px}.li button{min-height:48px;border:0;border-radius:12px;background:#fff;color:var(--tinta);display:flex;align-items:center;gap:9px;text-align:start;padding:2px 12px 2px 5px;font-weight:700;box-shadow:0 2px 0 #0002;line-height:1.15}.li button:active{transform:translateY(2px)}.li img{width:42px;height:42px;flex:none}.li .ca{width:38px;height:38px}.li span:not(.ca){flex:1}.li small{font-weight:600;font-size:14px;text-align:end}
+.inv{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,1fr);gap:5px;align-items:center}.inv img{width:44px;height:44px}.inv button{min-height:50px;border:0;border-radius:11px;background:#ffb8a8;color:var(--tinta);font:700 15px/1.15 "Asap Condensed",Asap,sans-serif;padding:3px 4px;box-shadow:0 2px 0 #0002}.inv button.n{background:#b9c6f5}.inv button:disabled{background:#0000000d;color:#5d4148;cursor:default;box-shadow:none}.inv small{display:block;font-size:13px;font-weight:600}
+.pre{border-collapse:separate;border-spacing:0 2px;font-size:14px;width:100%}.pre td,.pre th{padding:2px 8px;text-align:end;font-weight:600}.pre th{text-align:start}.pre .h{color:#fff;background:var(--g)}.pre .h:first-child{border-radius:7px 0 0 7px}.pre .h:last-child{border-radius:0 7px 7px 0}
+#man{background:#2c0d16f2;border-radius:20px 20px 0 0;min-height:118px;display:flex;flex-direction:column;gap:6px;padding:7px 8px calc(12px + env(safe-area-inset-bottom,0px));box-shadow:0 -6px 24px #0006}
+#man>p{font-weight:700;font-size:16px;line-height:1.2;display:flex;align-items:center;gap:8px;min-height:30px}#man>p .ca{width:30px;height:30px}#man>p span:not(.ca){flex:1}
+#bot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;min-height:62px}#bot.tres{grid-template-columns:repeat(3,minmax(0,1fr))}#bot.uno{grid-template-columns:minmax(0,1fr)}#bot.uno>.bt{font-size:19px}#bot.previa3{grid-template-columns:1.3fr 1fr 1fr}
+#mon{grid-column:1/-1;display:grid;grid-template-columns:44px minmax(0,1fr) 44px 124px;gap:6px;align-items:center}#mon input{width:100%;height:44px;accent-color:var(--amar)}#mon .bt{min-height:56px}#mon .pm{min-height:44px;padding:0;font-size:22px}
+@media(min-width:900px){#mesa{max-width:none;margin:0;left:auto;width:390px;background:#2c0d16b8;padding:10px 6px 0}#hueco{flex-direction:column-reverse;align-items:stretch}#log{max-width:none}#ver{margin:0 0 auto auto}#panel{max-width:600px;border-radius:24px;margin-bottom:18px}#eqs{flex-direction:column;flex-wrap:nowrap}#eqs .eq{flex:none}#cab h1{font-size:26px}}
+</style>
+<div id="aviso1" role="status" hidden></div>
+<main id="mesa" hidden>
+  <header id="cab"><h1>Norte y Sur</h1><p id="ronda"></p><button id="menu">Reglas</button></header>
+  <div id="eqs"></div>
+  <div id="hueco"><ul id="log" aria-live="polite"></ul><button id="ver"></button></div>
+  <section id="man"><p id="quien"></p><div id="bot"></div></section>
+</main>
+
+<style>
+dialog{border:0;border-radius:20px;padding:0;width:min(600px,calc(100vw - 24px));max-height:calc(100% - 32px);background:var(--papel);color:var(--tinta)}dialog::backdrop{background:#1a050cd0}
+dialog>div{padding:16px 18px 20px;display:flex;flex-direction:column;gap:12px}dialog h2{font-size:30px}dialog h3{font-size:21px;margin-bottom:2px}
+#aj{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#casi{display:grid;gap:5px}#casi div{display:grid;grid-template-columns:46px minmax(0,1fr);gap:8px;align-items:center;line-height:1.3}#casi img{width:46px;height:46px}
+#noms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}#noms label{display:flex;align-items:center;gap:7px}#noms .ca{width:40px;height:40px}#noms input{width:100%;height:46px;border:2px solid #d8b9ab;border-radius:10px;padding:0 9px;font-size:16px;font-weight:600;background:#fff}
+#final>div{align-items:center;text-align:center;padding:14px 16px 18px;gap:10px}#quienG{display:flex}#quienG .ca{width:104px;height:104px;margin:0 -8px}#quienG>img{width:130px}
+#tabla{width:100%;display:grid;gap:6px}#tabla div{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:8px;align-items:center;text-align:start;background:#fff;border-radius:12px;padding:4px 10px 4px 5px;line-height:1.2}#tabla .ca{width:38px;height:38px}#tabla b{color:var(--rojo)}
+</style>
+<dialog id="reglas"><div>
+  <h2>Reglas y ajustes</h2>
+  <div id="aj"><button class="bt b" id="son"></button><button class="bt b" id="vel"></button><button class="bt b" id="otra">Nueva partida</button><button class="bt b" id="invita" hidden>Compartir sala</button><button class="bt" id="cerrar">Volver al juego</button></div>
+  <p>Arrastra el tablero con un dedo para girarlo, pellizca para acercarte y toca cualquier casilla para ver qué hace.</p>
+  <section id="rlinea"><h3>En línea</h3><p>El teléfono de quien creó la sala lleva la partida, así que debe quedarse con el juego abierto. Si a alguien se le corta, vuelve a entrar con el mismo enlace y sigue donde estaba; mientras tanto, la máquina decide por él.</p></section>
+  <section><h3>Cómo se gana</h3><p><b>Empate honroso:</b> siete terrenos, cada uno con dos industrias en el Sur y dos fábricas en el Norte. <b>Triunfo:</b> los doce terrenos, con al menos una y una. <b>Nocaut:</b> los doce, con tres y tres. Vale lograrlo solo, en pareja o en trío, y no importa cuánto debas. Si todos quiebran, gana la Banca.</p></section>
+  <section><h3>Tu turno</h3><p>Antes de tirar puedes invertir en terrenos que ya tenías o pedir un préstamo. Después tiras los dados y resuelves la casilla.</p></section>
+  <section><h3>El Sur</h3><p>En un terreno libre eliges: cobrar la cosecha o comprarlo. Con industrias, los demás te pagan el valor de la casilla por cada una que tengas ahí. En tus propios terrenos no cobras ni pagas.</p></section>
+  <section><h3>El Norte</h3><p>Quien cae paga el doble del valor de la materia prima. Si tienes fábricas ahí, los demás te pagan a ti por cada una, y cuando caes tú, te paga la Banca. Si ya produces esa materia prima en el Sur, no pagas. Nunca puede haber más fábricas en el Norte que industrias en el Sur; el máximo es tres y tres.</p></section>
+  <section><h3>Cadenas</h3><p>Si tienes todo un color y al menos una industria en cada terreno, cobras por todas las industrias del color, caigan donde caigan. En el Norte vale lo mismo. El petróleo no hace cadena.</p></section>
+  <section><h3>Lingotes</h3><p>Empiezas con tres. Un lingote cierra cualquier pago en el Norte o los intereses de una vuelta. No sirve para lo demás.</p></section>
+  <section><h3>Deuda</h3><p>Se pide de a $1,000 y paga 10% cada vez que pasas por la Banca; ahí también puedes achicarla. Al llegar a $10,000 hay devaluación: vas a la Banca y tiras tres dados. A los $20,000, cuatro. El tope es $30,000. Si no puedes pagar algo y ya no te prestan, se remata una propiedad a partir de la mitad de lo invertido.</p></section>
+  <section><h3>Monopolio</h3><p>Al caer en un terreno ajeno puedes quedártelo: le pagas al dueño todo lo invertido y $2,000 de impuesto a la Banca. Si es parte de una cadena, el impuesto es $4,000 y puedes llevarte uno o todos.</p></section>
+  <section><h3>Equipos</h3><p>Cuando alguien cae en la Asamblea del Sur, todos pueden unirse en parejas o tríos, comprarse terrenos o regalarse dinero. El equipo comparte efectivo, lingotes y propiedades; cada quien sigue con su ficha y su deuda.</p></section>
+  <section><h3>Casillas especiales</h3><div id="casi"></div></section>
+
+</div></dialog>
+<dialog id="dnom"><div><h2>Nombres</h2><div id="noms"></div><button class="bt" id="nomok">Listo</button></div></dialog>
+<dialog id="final"><div><div id="quienG"></div><h2 id="tit" tabindex="-1" autofocus style="outline:0"></h2><p id="sub"></p><div id="tabla"></div><div class="fila" style="width:100%"><button class="bt" id="rev">Revancha</button><button class="bt b" id="cambiar">Cambiar países</button></div></div></dialog>
+
+<script src="lib/three.min.js"></script><script src="lib/peerjs.min.js"></script><script src="lib/qrcode.js"></script>
+<script>
+if(typeof THREE=='undefined')document.getElementById('que').textContent='No se pudo cargar la mesa en 3D. Revisa tu conexión y vuelve a abrir el juego.';
+else{
+/* ---------- Tablero y precios ---------- */
+const P = (n, m, g, v, nat, mul, i, im) => ({ n, m, g, v, nat, mul, i, im });
+const PROD = [
+  P('Azúcar', 'Caramelos', 'nar', 100, [150, 200, 300], [300, 400, 600], 'azucar', 'caramelo'),
+  P('Banano', 'Mermelada', 'nar', 150, [250, 300, 450], [500, 600, 900], 'banano', 'mermelada'),
+  P('Cacao', 'Chocolate', 'nar', 200, [300, 400, 600], [600, 800, 1200], 'cacao', 'chocolate'),
+  P('Pesca', 'Enlatados', 'ver', 400, [600, 800, 1200], [1200, 1600, 2400], 'pesca', 'lata'),
+  P('Ganado', 'Zapatos', 'ver', 500, [750, 1000, 1500], [1500, 2000, 3000], 'ganado', 'zapato'),
+  P('Algodón', 'Ropa', 'ama', 250, [350, 500, 750], [750, 1000, 1500], 'algodon', 'ropa'),
+  P('Tabaco', 'Cigarros', 'ama', 300, [450, 600, 900], [900, 1200, 1800], 'tabaco', 'cigarro'),
+  P('Café', 'Café soluble', 'ama', 350, [500, 700, 1050], [1000, 1400, 2100], 'granos', 'cafe'),
+  P('Cobre', 'Cables', 'cel', 600, [900, 1200, 1800], [1800, 2400, 3600], 'cobre', 'cable'),
+  P('Estaño', 'Electrónica', 'cel', 700, [1050, 1400, 2100], [2100, 2800, 4200], 'estano', 'chip'),
+  P('Hierro', 'Tractores', 'cel', 800, [1200, 1600, 2400], [2400, 3200, 4800], 'hierro', 'tractor'),
+  P('Petróleo', 'Gasolina', 'lil', 1200, [1800, 2400, 3600], [3600, 4800, 7200], 'crudo', 'surtidor')
+];
+const COLOR = { nar: 'naranja', ver: 'verde', ama: 'amarillo', cel: 'celeste', lil: 'lila' };
+const CAS = Array(40);
+[[1, 0], [2, 1], [3, 2], [5, 5], [6, 6], [7, 7], [9, 3], [11, 4], [13, 8], [14, 9], [15, 10], [17, 11]].forEach(([c, p]) => CAS[c] = { t: 'sur', p, n: PROD[p].n, i: PROD[p].i });
+[[21, 0], [22, 1], [23, 2], [25, 5], [26, 6], [27, 7], [29, 3], [31, 4], [33, 8], [34, 9], [35, 10], [37, 11]].forEach(([c, p]) => CAS[c] = { t: 'norte', p, n: PROD[p].m, i: PROD[p].im });
+Object.entries({ 0: ['asamblea', 'Asamblea del Sur'], 4: ['mano', 'Mano amiga'], 16: ['mano', 'Mano amiga'], 36: ['mano', 'Mano amiga'], 8: ['letra', 'Letra chica'], 19: ['letra', 'Letra chica'], 28: ['letra', 'Letra chica'], 10: ['oferta', 'Mitad de precio'], 12: ['fuga', 'Fuga de capitales'], 18: ['golpe', 'Golpe de Estado'], 20: ['barrera', 'Barrera aduanera'], 24: ['industria', 'Industrialización'], 30: ['ayuda', 'Ayuda en camino'], 32: ['espejo', 'Oro por espejitos'], 38: ['nopago', 'Hoy no se paga'], 39: ['banca', 'La Banca'] }).forEach(([c, [t, n]]) => CAS[c] = { t, n, i: t });
+const BANCA = 39, TOPE = 30000;
+const casN = p => CAS.findIndex(c => c.t == 'norte' && c.p == p), casS = p => CAS.findIndex(c => c.t == 'sur' && c.p == p);
+const $m = x => '$' + String(Math.round(x)).replace(/\B(?=(\d{3})+$)/g, ',');
+const r50 = x => Math.floor(x / 50) * 50;
+
+/* ---------- Azar con semilla ---------- */
+function azar(G) { G.r = (G.r + 0x6D2B79F5) | 0; let t = Math.imul(G.r ^ G.r >>> 15, 1 | G.r); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 }
+const dado = G => 1 + Math.floor(azar(G) * 6);
+function mezcla(G, n) { const m = Array.from({ length: n }, (_, i) => i); for (let i = n - 1; i > 0; i--) { const k = Math.floor(azar(G) * (i + 1));[m[i], m[k]] = [m[k], m[i]] } return m }
+
+function nueva(jug, mono, semilla) {
+  const G = { v: 2, r: semilla | 0, t: 0, ronda: 1, mono, barr: false, bote: 0, own: Array(12).fill(null), nat: Array(12).fill(0), mul: Array(12).fill(0), fin: null, log: [], logro: {} };
+  G.j = jug.map((x, k) => ({ k, n: x.n, a: x.a, cpu: x.cpu, e: k, deuda: 0, niv: 0, pos: 0, salta: 0, libre: false, tasa: 10, solo: false, eGolpe: false, eFuga: false, out: false }));
+  G.eq = G.j.map(p => ({ m: [p.k], cash: dado(G) * 1000, oro: 3, cerr: null }));
+  G.mano = mezcla(G, MANO.length); G.letra = mezcla(G, LETRA.length);
+  G.t = G.ini = Math.floor(azar(G) * jug.length);
+  return G;
+}
+
+/* ---------- Cuentas ---------- */
+const eq = (G, p) => G.eq[p.e];
+const vivos = G => G.j.filter(p => !p.out);
+const socios = (G, e) => G.eq[e].m.map(k => G.j[k]);
+const tierras = (G, e) => G.own.map((o, i) => o === e ? i : -1).filter(i => i >= 0);
+const invertido = (G, i) => PROD[i].v + PROD[i].nat.slice(0, G.nat[i]).reduce((a, b) => a + b, 0) + PROD[i].mul.slice(0, G.mul[i]).reduce((a, b) => a + b, 0);
+const grupo = i => PROD[i].g == 'lil' ? [] : PROD.map((x, k) => x.g == PROD[i].g ? k : -1).filter(k => k >= 0);
+function cadena(G, i, w) { const g = grupo(i), o = G.own[i]; return o !== null && g.length > 1 && g.every(k => G.own[k] === o && G[w][k] > 0) ? g : null }
+function renta(G, i, w) { const f = w == 'nat' ? 1 : 2; return (cadena(G, i, w) || [i]).reduce((s, k) => s + PROD[k].v * f * G[w][k], 0) }
+const puedeCobrar = (G, e) => G.eq[e].cerr === null && !socios(G, e).every(p => p.salta > 0);
+const cupo = (G, e) => socios(G, e).reduce((s, p) => s + (p.out ? 0 : TOPE - p.deuda), 0);
+const nivel = p => p.deuda >= 20000 ? 2 : p.deuda >= 10000 ? 1 : 0;
+const equipo = (G, e) => socios(G, e).map(p => p.n).join(' y ').replace(/ y (?=.* y )/g, ', ');
+const precio = (G, i, w, medio) => { const n = G[w][i]; if (n > 2 || w == 'mul' && n >= G.nat[i]) return null; return PROD[i][w][n] / (medio ? 2 : 1) };
+function logro(G, e) {
+  const t = tierras(G, e);
+  if (t.length == 12 && t.every(i => G.nat[i] > 2 && G.mul[i] > 2)) return 3;
+  if (t.length == 12 && t.every(i => G.nat[i] > 0 && G.mul[i] > 0)) return 2;
+  return t.filter(i => G.nat[i] > 1 && G.mul[i] > 1).length >= 7 ? 1 : 0;
+}
+async function mira(G, p, io) {
+  if (G.fin) return; const l = logro(G, p.e);
+  if (l <= (G.logro[p.e] || 0)) return;
+  G.logro[p.e] = l; const N = ['', 'Empate honroso', 'Triunfo empresario', 'Triunfo por nocaut'];
+  const r = l == 3 ? 'si' : await io.pide(p, { k: 'retiro', ic: 'industria', ti: N[l], tx: l == 1 ? `${equipo(G, p.e)} ya tiene siete terrenos con dos industrias en el Sur y dos en el Norte: igualó a la Banca.` : `${equipo(G, p.e)} industrializó los doce terrenos y llevó los doce al Norte.`, ops: [{ id: 'si', tx: 'Retirarse con honores', sub: 'Termina la partida' }, { id: 'no', tx: l == 1 ? 'Ir por el triunfo' : 'Ir por el nocaut' }] });
+  if (r == 'si') G.fin = { e: p.e, l };
+}
+
+/* ---------- Dinero, préstamos, embargos ---------- */
+async function presta(G, p, n, io) { // n múltiplo de 1000, siempre dentro del cupo del equipo
+  const E = eq(G, p), s = socios(G, p.e).filter(q => !q.out && q.deuda < TOPE); let q = p;
+  if (s.length > 1) q = G.j[+await io.pide(p, { k: 'deudor', n, ic: 'letra', ti: `Préstamo de ${$m(n)}`, tx: '¿A nombre de quién queda la deuda?', lista: s.map(x => ({ id: x.k, tx: x.n, sub: `debe ${$m(x.deuda)}`, a: x.a })) })];
+  for (const x of [q, ...s.filter(y => y != q)]) { const y = Math.min(n, TOPE - x.deuda); if (y > 0) { x.deuda += y; E.cash += y; n -= y; await io.dice(x, `${x.n} pide ${$m(y)} prestados. Debe ${$m(x.deuda)}.`, 'mal') } if (n <= 0) break }
+}
+async function consigue(G, p, x, io) {
+  const E = eq(G, p); if (E.cash >= x) return;
+  const n = Math.min(Math.ceil((x - E.cash) / 1000) * 1000, cupo(G, p.e)); if (n > 0) await presta(G, p, n, io);
+  while (E.cash < x && tierras(G, p.e).length) await embargo(G, p, x, io);
+}
+async function embargo(G, p, x, io) {
+  const E = eq(G, p), t = tierras(G, p.e);
+  const i = +await io.pide(p, { k: 'embargo', x, ic: 'candado', ti: 'Embargo', tx: `Faltan ${$m(x - E.cash)} y la Banca ya no presta. Elige qué propiedad sale a remate. Base: la mitad de lo invertido.`, lista: t.map(i => ({ id: i, tx: PROD[i].n, sub: `base ${$m(r50(invertido(G, i) / 2))}`, i: PROD[i].i })) });
+  const b = Math.max(50, r50(invertido(G, i) / 2)), post = G.eq.map((_, e) => e).filter(e => e != p.e && socios(G, e).some(q => !q.out)); let act = 0, gana = null, fuera = new Set(post.filter(e => false));
+  while (post.some(e => e !== gana && !fuera.has(e))) for (const e of post) {
+    if (e === gana || fuera.has(e)) continue; const min = gana === null ? b : act + Math.max(50, r50(act * .1));
+    const q = socios(G, e).find(q => !q.out && !q.cpu) || socios(G, e).find(q => !q.out);
+    if (G.eq[e].cash < min) { fuera.add(e); continue }
+    const r = await io.pide(q, { k: 'puja', i, min, ic: PROD[i].i, ti: `Remate: ${PROD[i].n}`, tx: `Tiene ${G.nat[i]} industrias en el Sur y ${G.mul[i]} en el Norte. ${gana === null ? 'Nadie ofreció todavía.' : `${equipo(G, gana)} ofrece ${$m(act)}.`} En caja hay ${$m(G.eq[e].cash)}.`, ops: [{ id: 'si', tx: `Ofrecer ${$m(min)}` }, { id: 'no', tx: 'Pasar' }] });
+    if (r == 'si') { act = min; gana = e } else fuera.add(e);
+  }
+  if (gana !== null) { G.eq[gana].cash -= act; E.cash += act; G.own[i] = gana; await io.aviso(p, 'Rematado', `${equipo(G, gana)} se queda con ${PROD[i].n} por ${$m(act)}.`, 'mal', 'candado'); await mira(G, socios(G, gana).find(q => !q.out), io) }
+  else { E.cash += b; G.own[i] = null; G.nat[i] = G.mul[i] = 0; await io.aviso(p, 'Sin ofertas', `La Banca se queda con ${PROD[i].n}, paga ${$m(b)} y desarma sus industrias.`, 'mal', 'candado') }
+}
+async function paga(G, p, x, io, { oro = false, a = null } = {}) {
+  const E = eq(G, p); if (x <= 0 || p.out) return 0;
+  if (oro && E.oro > 0) {
+    const r = await io.pide(p, { k: 'oro', x, ic: 'oro', ti: `A pagar: ${$m(x)}`, tx: a === null ? 'Es para la Banca. Puedes pagar en efectivo o cerrar la cuenta con un lingote.' : `Es para ${equipo(G, a)}. Puedes pagar en efectivo o entregar un lingote.`, ops: [{ id: 'cash', tx: `Pagar ${$m(x)}`, sub: E.cash < x ? 'pides prestado' : `quedan ${$m(E.cash - x)}` }, { id: 'oro', tx: 'Dar un lingote', sub: `quedan ${E.oro - 1}` }] });
+    if (r == 'oro') { E.oro--; if (a !== null) G.eq[a].oro++; await io.dice(p, `${p.n} paga con un lingote.`, 'pago'); return x }
+  }
+  await consigue(G, p, x, io); if (G.fin) return 0;
+  const y = Math.min(E.cash, x); E.cash -= y; if (a !== null) G.eq[a].cash += y;
+  if (y < x) await quiebra(G, p.e, io); return y;
+}
+async function quiebra(G, e, io) {
+  for (const i of tierras(G, e)) { G.own[i] = null; G.nat[i] = G.mul[i] = 0 }
+  G.eq[e].cash = 0; const s = socios(G, e); s.forEach(p => p.out = true);
+  await io.aviso(s[0], 'Quiebra', `${equipo(G, e)} no tiene nada más que entregar y sale del juego.`, 'mal', 'candado');
+  if (!vivos(G).length) G.fin = { e: null, l: 0 };
+}
+async function intereses(G, p, io, fija) {
+  if (p.out || G.fin) return; const E = eq(G, p);
+  if (E.cerr === p.k) { E.cerr = null; await io.dice(p, `${p.n} reabre sus industrias.`, 'bien') }
+  const t = fija || p.tasa; p.tasa = 10;
+  if (p.deuda <= 0) { if (p.libre) p.libre = false; return }
+  if (p.libre && !fija) { p.libre = false; await io.dice(p, `${p.n} no paga intereses en esta vuelta.`, 'bien') }
+  else { const x = r50(p.deuda * t / 100); if (x > 0) { await io.dice(p, `La Banca le cobra a ${p.n} ${t}% de ${$m(p.deuda)}: ${$m(x)}.`, 'pago'); await paga(G, p, x, io, { oro: true }) } }
+  if (p.out || G.fin) return; const m = Math.min(p.deuda, Math.floor(E.cash / 1000) * 1000);
+  if (m >= 1000) { const x = +await io.pide(p, { k: 'amortiza', ic: 'banca', ti: '¿Achicas la deuda?', tx: `${p.n} debe ${$m(p.deuda)} y hay ${$m(E.cash)} en caja. Solo se puede pagar capital aquí.`, max: m, paso: 1000, no: 'No pagar capital' }); if (x > 0) { E.cash -= x; p.deuda -= x; await io.dice(p, `${p.n} paga ${$m(x)} de capital.`, 'bien') } }
+  p.niv = Math.min(p.niv, nivel(p));
+}
+async function revisa(G, io) {
+  for (const p of G.j) while (!p.out && !G.fin && nivel(p) > p.niv) {
+    p.niv = nivel(p); p.pos = BANCA; io.pinta();
+    await io.aviso(p, p.niv == 1 ? 'Primera devaluación' : 'Segunda devaluación', `La deuda de ${p.n} llegó a ${$m(p.deuda)}. Va a la Banca, paga intereses y desde ahora tira ${2 + p.niv} dados.`, 'mal', 'banca');
+    await intereses(G, p, io);
+  }
+}
+/* gasto voluntario: ¿alcanza con caja y préstamos? */
+const alcanza = (G, p, x) => eq(G, p).cash + cupo(G, p.e) >= x;
+const nota = (G, p, x) => { const c = eq(G, p).cash; return c >= x ? '' : alcanza(G, p, x) ? `pides ${$m(Math.ceil((x - c) / 1000) * 1000)}` : 'No te alcanza' };
+async function gasta(G, p, x, io) { const E = eq(G, p); if (E.cash < x) await presta(G, p, Math.ceil((x - E.cash) / 1000) * 1000, io); E.cash -= x }
+
+/* ---------- Movimiento ---------- */
+async function camina(G, p, n, io) {
+  for (let s = 0; s < n && !p.out && !G.fin; s++) {
+    p.pos = (p.pos + 1) % 40; await io.paso(p);
+    if (p.pos == BANCA) { const q = p.pos; await intereses(G, p, io); if (p.out || G.fin) return; p.pos = q }
+  }
+}
+const hasta = (p, c) => (c - p.pos + 40) % 40;
+
+/* ---------- Tarjetas ---------- */
+const regalo = (n, d, x) => ({ n, d, e: `Cobras ${$m(x)}.`, f: (G, p) => { eq(G, p).cash += x } });
+const MANO = [
+  regalo('Un barco de pescado', 'Llegó al puerto con tu nombre en la proa.', 3200), regalo('Vagones de hierro', 'Un vecino dijo que le sobraban.', 4000), regalo('Más hierro', 'El vecino sigue ordenando el depósito.', 4000),
+  regalo('Fardos de algodón', 'Vienen con una nota: "devuelvan las bolsas".', 2600), regalo('Una carga de cobre', 'La trajo un tren que venía cantando.', 3600), regalo('Racimos de banano', 'Todavía verdes, como tu presupuesto.', 2200),
+  regalo('Cosecha de cacao', 'Huele a que va a salir bien.', 2400), regalo('Un rodeo entero', 'Una de las vacas ya te reconoce.', 3400), regalo('Veta de estaño', 'La encontraron buscando otra cosa.', 3800),
+  regalo('Sacos de café', 'Para aguantar la próxima negociación.', 3000), regalo('Hojas de tabaco', 'Las secó tu tía abuela.', 2800), regalo('Una tonelada de azúcar', 'Para endulzar las malas noticias.', 2000),
+  { n: 'Te prestan ingenieros', d: 'Traen planos, cascos y muchas ganas.', e: 'Vas a Industrialización.', f: async (G, p, io) => { p.pos = 24; io.pinta(); await cae(G, p, io) } },
+  { n: 'Te pasan el dato', d: 'Hay liquidación de maquinaria.', e: 'Vas a Mitad de precio sin pasar por la Banca.', f: async (G, p, io) => { p.pos = 10; io.pinta(); await cae(G, p, io) } },
+  { n: 'Apareció el oro', d: 'Estaba en la bóveda de un museo ajeno.', e: 'Recuperas los lingotes que perdiste.', f: (G, p) => { const E = eq(G, p); E.oro = Math.max(E.oro, 3 * E.m.length) } },
+  { n: 'Se quitan el sombrero', d: 'Un país amigo aplaude de pie.', e: 'No cambia nada, pero se siente bien.', f() { } },
+  { n: 'Cuartel tranquilo', d: 'Los generales se fueron a pescar.', e: 'Guardas un resguardo contra un Golpe de Estado.', f: (G, p) => { p.eGolpe = true } },
+  { n: 'Candado para la maleta', d: 'Y la llave la tienes tú.', e: 'Guardas un resguardo contra una Fuga de capitales.', f: (G, p) => { p.eFuga = true } },
+  { n: 'Socios petroleros', d: 'Ponen las torres y no preguntan.', e: 'Quien tenga Petróleo gana una industria.', f: async (G, p, io) => { const o = G.own[11]; if (o === null) return; if (G.nat[11] < 3 && G.nat[11] <= G.mul[11]) G.nat[11]++; else if (G.mul[11] < G.nat[11]) G.mul[11]++; await mira(G, socios(G, o).find(q => !q.out), io) } },
+  { n: 'Colecta continental', d: 'Pasaron la gorra y volvió llena.', e: 'Cada país cobra $2,000.', f: G => vivos(G).forEach(q => eq(G, q).cash += 2000) },
+  { n: 'Reunión urgente', d: 'Alguien dijo: "¿y si nos juntamos?".', e: 'Todos van a la Asamblea del Sur sin pasar por la Banca.', f: async (G, p, io) => { vivos(G).forEach(q => q.pos = 0); io.pinta(); await asamblea(G, p, io) } }
+];
+const LETRA = [
+  { n: 'Monumento al crédito', d: 'Será de bronce y mirará al Norte.', e: 'Aportas $100.', f: (G, p, io) => paga(G, p, 100, io) },
+  { n: 'Ajuste general', d: 'Temporal, según el folleto.', e: 'Todos los que tienen deuda entregan la mitad de su efectivo.', f: G => G.eq.forEach((E, e) => { if (socios(G, e).some(q => !q.out && q.deuda > 0)) E.cash = Math.ceil(E.cash / 2 / 50) * 50 }) },
+  { n: 'Desayuno de acreedores', d: 'Hay medialunas, pero las cobran.', e: 'Todos van a la Banca y pagan intereses.', f: async (G, p, io) => { for (const q of vivos(G)) { q.pos = BANCA; io.pinta(); await intereses(G, q, io) } } },
+  { n: 'Portones cerrados', d: 'Falta un sello en el formulario 7-B.', e: 'Tus industrias no cobran hasta que llegues a la Banca.', f: (G, p) => { eq(G, p).cerr = p.k } },
+  { n: 'Citan a tu vecino', d: 'Le mandaron una carta con membrete dorado.', e: 'El jugador que te sigue va a la Banca y paga intereses.', f: async (G, p, io) => { const q = vecino(G, p, 1); if (q) { q.pos = BANCA; io.pinta(); await intereses(G, q, io) } } },
+  { n: 'Derechos de autor', d: 'Resulta que la rueda estaba patentada.', e: 'Pagas $200 por industria del Sur y $400 por industria del Norte.', f: (G, p, io) => paga(G, p, tierras(G, p.e).reduce((s, i) => s + 200 * G.nat[i] + 400 * G.mul[i], 0), io) },
+  { n: 'Mercado laboral en pausa', d: 'Para reactivar, primero hay que parar.', e: 'Pierdes dos turnos y mientras tanto no cobras.', f: (G, p) => { p.salta = 2 } },
+  { n: 'Gustos de ministro', d: 'Coches con chofer y botellas de colección.', e: 'Pagas $1,500.', f: (G, p, io) => paga(G, p, 1500, io) },
+  { n: 'Lío de frontera', d: 'Por un cartel mal puesto.', e: 'Tú y el jugador anterior pagan $1,000 cada uno en armas viejas.', f: async (G, p, io) => { await paga(G, p, 1000, io); const q = vecino(G, p, -1); if (q && !G.fin) await paga(G, q, 1000, io) } },
+  { n: 'Dólar por las nubes', d: 'Se lo vio saludar desde arriba.', e: 'En tu próximo paso por la Banca pagas 20% de intereses.', f: (G, p) => { p.tasa = 20 } },
+  { n: 'Trato a solas', d: 'La Banca te ofrece $10,000 si prometes no asociarte con nadie en toda la partida.', e: 'Tú decides.', f: async (G, p, io) => { if (eq(G, p).m.length > 1 || p.solo) return io.dice(p, 'La Banca retira la oferta.', 'mal'); if (await io.pide(p, { k: 'solo', ic: 'letra', ti: 'Trato a solas', tx: 'Cobras $10,000 ahora, pero ya no podrás formar pareja ni trío.', ops: [{ id: 'si', tx: 'Cobrar $10,000' }, { id: 'no', tx: 'Decir que no' }] }) == 'si') { p.solo = true; eq(G, p).cash += 10000; await io.dice(p, `${p.n} promete jugar solo.`, 'mal') } } },
+  { n: 'Más espejitos', d: 'Son muy lindos, eso no se discute.', e: 'Avanzas hasta Oro por espejitos y entregas todos tus lingotes.', f: async (G, p, io) => { await camina(G, p, hasta(p, 32), io); eq(G, p).oro = 0 } },
+  { n: 'Suben los importados', d: 'Hasta el aire de las burbujas viene con recargo.', e: 'Avanzas a la fábrica del Norte sin dueño más cercana y pagas el doble.', f: async (G, p, io) => { for (let d = 1; d < 40; d++) { const c = CAS[(p.pos + d) % 40]; if (c.t == 'norte' && !G.mul[c.p]) { await camina(G, p, d, io); if (!p.out && !G.fin) await paga(G, p, PROD[c.p].v * 4, io); return } } await saca(G, p, 'letra', io) } },
+  { n: 'Todo aumenta', d: 'Menos los sueldos.', e: 'Cada jugador paga $750.', f: async (G, p, io) => { for (const q of vivos(G)) if (!G.fin) await paga(G, q, 750, io) } },
+  { n: 'Sube la tasa', d: 'Alguien estornudó en la bolsa.', e: 'Avanzas a la Banca y pagas intereses al 15%.', f: (G, p, io) => tasazo(G, p, io) },
+  { n: 'Vuelve a subir la tasa', d: 'El mismo de antes, con catarro.', e: 'Avanzas a la Banca y pagas intereses al 15%.', f: (G, p, io) => tasazo(G, p, io) },
+  { n: 'Precios regalados', d: 'Te inundaron el mercado y no hay quien compita.', e: 'Entregas una propiedad a la Banca, con terreno e industrias.', f: async (G, p, io) => { const t = tierras(G, p.e).filter(i => G.nat[i] > 0); if (!t.length) return io.dice(p, `${p.n} no tiene industrias que perder.`, 'bien'); const i = +await io.pide(p, { k: 'pierde', ic: 'letra', ti: '¿Cuál entregas?', tx: 'Vuelve a la Banca con todo lo construido.', lista: t.map(i => ({ id: i, tx: PROD[i].n, sub: `invertiste ${$m(invertido(G, i))}`, i: PROD[i].i })) }); G.own[i] = null; G.nat[i] = G.mul[i] = 0; await io.dice(p, `${p.n} entrega ${PROD[i].n}.`, 'mal') } }
+];
+async function tasazo(G, p, io) { for (let d = hasta(p, BANCA); d > 1; d--) { p.pos = (p.pos + 1) % 40; await io.paso(p) } p.pos = BANCA; await io.paso(p); await intereses(G, p, io, 15) }
+function vecino(G, p, d) { for (let s = 1; s < G.j.length; s++) { const q = G.j[(p.k + d * s + G.j.length * s) % G.j.length]; if (!q.out && q != p) return q } return null }
+async function saca(G, p, w, io) { const D = w == 'mano' ? MANO : LETRA, c = G[w].shift(); G[w].push(c); await io.tarjeta(p, D[c], w); await D[c].f(G, p, io) }
+
+/* ---------- Casillas ---------- */
+async function invierte(G, p, medio, io) {
+  for (; ;) {
+    const o = []; for (const i of tierras(G, p.e)) for (const w of ['nat', 'mul']) { const x = precio(G, i, w, medio); if (x !== null) o.push({ i, w, x }) }
+    if (!o.length) return; const r = await io.pide(p, { k: 'invertir', medio, o, ti: medio ? 'Todo a mitad de precio' : 'Invertir', ic: 'industria' });
+    if (!r) return; const x = precio(G, r.i, r.w, medio); if (x === null || !alcanza(G, p, x)) continue;
+    await gasta(G, p, x, io); G[r.w][r.i]++; await io.dice(p, `${p.n} abre ${r.w == 'nat' ? 'una industria de ' + PROD[r.i].n : 'una fábrica de ' + PROD[r.i].m}.`, 'compra');
+    await mira(G, p, io); if (G.fin) return;
+  }
+}
+async function cae(G, p, io) {
+  if (p.out || G.fin) return; const c = CAS[p.pos], E = eq(G, p);
+  if (c.t == 'sur') {
+    const i = c.p, x = PROD[i], o = G.own[i];
+    if (o === null) {
+      const r = await io.pide(p, { k: 'terreno', i, ic: x.i, ti: x.n, tx: `Terreno libre, color ${COLOR[x.g]}. Vende la cosecha y cobra, o compra el terreno para poner industrias desde tu próximo turno.`, ops: [{ id: 'si', tx: `Comprar ${$m(x.v)}`, sub: nota(G, p, x.v), no: !alcanza(G, p, x.v) }, { id: 'no', tx: `Cobrar ${$m(x.v)}` }] });
+      if (r == 'si') { await gasta(G, p, x.v, io); G.own[i] = p.e; await io.dice(p, `${p.n} compra el terreno de ${x.n}.`, 'compra') } else { E.cash += x.v; await io.dice(p, `${p.n} vende ${x.n} y cobra ${$m(x.v)}.`, 'cobro') }
+    } else if (o === p.e) await io.dice(p, `${p.n} visita su terreno de ${x.n}.`, 'bien');
+    else {
+      const y = puedeCobrar(G, o) ? renta(G, i, 'nat') : 0, cad = cadena(G, i, 'nat'), ops = [{ id: 'paga', tx: y ? `Pagar ${$m(y)}` : 'Seguir de largo', sub: y ? nota(G, p, y) == 'No te alcanza' ? 'hay remate' : nota(G, p, y) : 'no debes nada' }];
+      const t1 = (cad ? 4000 : 2000), c1 = invertido(G, i), c2 = cad ? cad.reduce((s, k) => s + invertido(G, k), 0) : 0;
+      if (G.mono) { ops.push({ id: 'uno', tx: `Quedarte con ${x.n}`, sub: `${$m(c1 + t1)} con impuesto${E.cash < c1 + t1 && alcanza(G, p, c1 + t1) ? ', a crédito' : ''}`, no: !alcanza(G, p, c1 + t1) }); if (cad) ops.push({ id: 'todo', tx: 'Quedarte la cadena', sub: `${$m(c2 + t1)} con impuesto`, no: !alcanza(G, p, c2 + t1) }) }
+      const q = { k: 'ajeno', i, y, c1, c2, t1, cad, ic: x.i, ti: `${x.n} es de ${equipo(G, o)}`, tx: cad ? `Tiene la cadena ${COLOR[x.g]} completa: se cobra por todas sus industrias del Sur.` : G.nat[i] ? `Tiene ${G.nat[i]} ${G.nat[i] > 1 ? 'industrias' : 'industria'} aquí.` : 'Todavía no construyó nada.', ops };
+      const r = ops.length > 1 ? await io.pide(p, q) : 'paga';
+      if (r == 'paga') { if (y) { await paga(G, p, y, io, { a: o }); await io.dice(p, `${p.n} le paga ${$m(y)} a ${equipo(G, o)}.`, 'cobro') } else if (ops.length < 2) await io.dice(p, `${p.n} pasa por ${x.n} sin pagar.`, 'bien') }
+      else { const l = r == 'todo' ? cad : [i], z = r == 'todo' ? c2 : c1; await gasta(G, p, z + t1, io); G.eq[o].cash += z; l.forEach(k => G.own[k] = p.e); await io.aviso(p, 'Monopolio', `${p.n} le compra ${l.map(k => PROD[k].n).join(', ')} a ${equipo(G, o)} por ${$m(z)}, quiera o no. La Banca cobra ${$m(t1)}.`, 'compra', x.i); await mira(G, p, io) }
+    }
+  } else if (c.t == 'norte') {
+    const i = c.p, x = PROD[i], o = G.own[i], m = G.mul[i], v = x.v * 2, mio = o === p.e;
+    if (mio && G.nat[i] && (!m || G.barr || !puedeCobrar(G, o))) await io.dice(p, `${p.n} no compra ${x.m} afuera: ya lo produce.`, 'bien');
+    else if (mio && m) { const y = renta(G, i, 'mul'); E.cash += y; await io.aviso(p, `${x.m}, hecho por ti`, `La Banca le paga ${$m(y)} a ${equipo(G, o)}${cadena(G, i, 'mul') ? ' por toda la cadena' : ''}.`, 'cobro', x.im) }
+    else if (m && !G.barr && puedeCobrar(G, o)) { const y = renta(G, i, 'mul'); await paga(G, p, y, io, { oro: true, a: o }); await io.dice(p, `${p.n} compra ${x.m}: ${$m(y)} para ${equipo(G, o)}.`, 'cobro') }
+    else { await paga(G, p, v, io, { oro: true }); await io.dice(p, `${p.n} compra ${x.m} y paga ${$m(v)} a la Banca.`, 'pago') }
+  } else if (c.t == 'mano') await saca(G, p, 'mano', io);
+  else if (c.t == 'letra') { if (p.deuda > 0) await saca(G, p, 'letra', io); else await io.aviso(p, 'Letra chica', `${p.n} no le debe nada a la Banca, así que no hay nada que firmar.`, 'bien', 'letra') }
+  else if (c.t == 'oferta') { if (tierras(G, p.e).some(i => precio(G, i, 'nat') !== null || precio(G, i, 'mul') !== null)) await invierte(G, p, true, io); else await io.aviso(p, 'Mitad de precio', `${p.n} no tiene dónde construir todavía.`, '', 'oferta') }
+  else if (c.t == 'fuga') {
+    if (p.eFuga) { p.eFuga = false; await io.aviso(p, 'Fuga de capitales', `${p.n} usa su resguardo y la maleta no se abre.`, 'bien', 'fuga') }
+    else { const d = dado(G); await io.aviso(p, 'Fuga de capitales', `El dado dice ${d}. Se van ${$m(d * 1000)} en una maleta.`, 'mal', 'fuga'); await paga(G, p, d * 1000, io) }
+  } else if (c.t == 'golpe') {
+    if (p.eGolpe) { p.eGolpe = false; await io.aviso(p, 'Golpe de Estado', `${p.n} usa su resguardo: los tanques se quedaron sin batería.`, 'bien', 'golpe') }
+    else { const y = E.cash; E.cash = 0; await io.aviso(p, 'Golpe de Estado', y ? `${equipo(G, p.e)} pierde todo su efectivo: ${$m(y)}.` : 'No había efectivo que llevarse.', 'mal', 'golpe') }
+  } else if (c.t == 'barrera') {
+    if (G.barr) { G.barr = false; G.bote = 0; await io.aviso(p, 'Se levanta la barrera', `${p.n} la retira. Las fábricas del Norte vuelven a cobrar.`, 'bien', 'barrera') }
+    else { G.barr = true; G.bote = 0; await io.aviso(p, 'Baja la barrera', 'Las fábricas del Norte no cobran hasta que alguien vuelva a caer aquí o se junten $2,000 entre todos.', 'mal', 'barrera') }
+  } else if (c.t == 'industria') {
+    const l = G.own.map((o, i) => o === null ? i : -1).filter(i => i >= 0);
+    if (l.length) { const i = +await io.pide(p, { k: 'elige', ic: 'industria', ti: 'Industrialización', tx: 'Elige un terreno libre. Es tuyo, con su primera industria gratis.', lista: l.map(i => ({ id: i, tx: PROD[i].n, sub: `vale ${$m(PROD[i].v)}`, i: PROD[i].i, g: PROD[i].g })) }); G.own[i] = p.e; G.nat[i] = 1; await io.dice(p, `${p.n} recibe ${PROD[i].n} con una industria.`, 'compra') }
+    else { const o = []; for (const i of tierras(G, p.e)) for (const w of ['nat', 'mul']) if (precio(G, i, w) !== null) o.push({ id: i + w, tx: w == 'nat' ? PROD[i].n : PROD[i].m, sub: w == 'nat' ? 'en el Sur' : 'en el Norte', i: w == 'nat' ? PROD[i].i : PROD[i].im }); if (o.length) { const r = await io.pide(p, { k: 'eligeInd', ic: 'industria', ti: 'Industrialización', tx: 'Ya no quedan terrenos libres. Elige una industria gratis en los tuyos.', lista: o }); G[r.slice(-3)][parseInt(r)]++; await io.dice(p, `${p.n} recibe una industria gratis.`, 'compra') } }
+    await mira(G, p, io);
+  } else if (c.t == 'ayuda') { E.cash += 50; await io.aviso(p, 'Ayuda en camino', `Le aprobaron $10,000 a ${p.n}. Entre sellos, copias y firmas llegaron $50.`, 'cobro', 'ayuda') }
+  else if (c.t == 'espejo') { vivos(G).forEach(q => { const F = eq(G, q); if (F.oro > 0) F.oro-- }); await io.aviso(p, 'Oro por espejitos', 'Cada jugador entrega un lingote a cambio de un espejo muy bonito.', 'mal', 'espejo') }
+  else if (c.t == 'nopago') { p.libre = true; await io.aviso(p, 'Hoy no se paga', `${p.n} no pagará intereses en su próximo paso por la Banca.`, 'bien', 'nopago') }
+  else if (c.t == 'asamblea') await asamblea(G, p, io);
+}
+
+/* ---------- Asamblea: equipos y tratos ---------- */
+const puedeUnir = (G, a, b) => a != b && G.eq[a].m.length + G.eq[b].m.length <= 3 && [...socios(G, a), ...socios(G, b)].every(q => !q.solo && !q.out);
+async function une(G, p, q, io) {
+  const a = p.e, b = q.e, A = G.eq[a], B = G.eq[b], van = [...new Set([...socios(G, a), ...socios(G, b)])];
+  await io.aviso(p, '¡Trato hecho!', `${van.map(x => x.n).join(', ').replace(/, ([^,]*)$/, ' y $1')} juegan juntos. Comparten dinero, oro y propiedades; cada quien conserva su deuda.`, 'bien', 'asamblea');
+  for (const s of van) { if (s.pos != 0) await intereses(G, s, io); if (G.fin || s.out) return; s.pos = 0 }
+  A.cash += B.cash; A.oro += B.oro; A.m.push(...B.m); if (B.cerr !== null) A.cerr = B.cerr; B.cash = B.oro = 0; B.m.forEach(k => G.j[k].e = a); B.m = [];
+  G.own = G.own.map(o => o === b ? a : o); delete G.logro[b]; io.pinta(); await mira(G, p, io);
+}
+async function asamblea(G, p, io) {
+  const orden = vivos(G); orden.push(...orden.splice(0, orden.indexOf(p)));
+  for (const q of orden) for (let n = 0; ; n++) {
+    if (G.fin || q.out || q.cpu && n) break;
+    const r = await io.pide(q, { k: 'asamblea', ic: 'asamblea', ti: 'Asamblea del Sur', tx: `Se pueden formar parejas o tríos y hacer tratos. ${q.n}, ¿qué propones?`, une: G.eq.map((E, e) => e).filter(e => G.eq[e].m.length && puedeUnir(G, q.e, e)) });
+    if (!r || r.id == 'no') break;
+    if (r.id == 'une') { const o = socios(G, r.e), z = o.find(x => !x.cpu) || o[0]; if (await io.pide(z, { k: 'acepta', e: q.e, ic: 'asamblea', ti: `${equipo(G, q.e)} te propone unirse`, tx: `Tienen ${$m(eq(G, q).cash)}, ${eq(G, q).oro} lingotes y ${tierras(G, q.e).length} ${tierras(G, q.e).length == 1 ? 'terreno' : 'terrenos'}. Compartirían todo menos las deudas.`, ops: [{ id: 'si', tx: 'Unirse' }, { id: 'no', tx: 'No, gracias' }] }) == 'si') { await une(G, q, z, io); break } else await io.dice(q, `${equipo(G, r.e)} prefiere no unirse.`, 'mal') }
+    if (r.id == 'compra' || r.id == 'vende') { // r: {i, x, e}
+      const v = r.id == 'vende' ? q.e : G.own[r.i], c = r.id == 'vende' ? r.e : q.e, otro = socios(G, r.id == 'vende' ? c : v), z = otro.find(x => !x.cpu) || otro[0];
+      if (v === c || G.eq[c].cash < r.x) continue;
+      if (await io.pide(z, { k: 'trato', i: r.i, x: r.x, vende: r.id == 'compra', ic: PROD[r.i].i, ti: `Trato por ${PROD[r.i].n}`, tx: `${equipo(G, q.e)} ${r.id == 'compra' ? 'te ofrece' : 'te pide'} ${$m(r.x)}. Tiene ${G.nat[r.i]} industrias en el Sur y ${G.mul[r.i]} en el Norte.`, ops: [{ id: 'si', tx: 'Aceptar' }, { id: 'no', tx: 'Rechazar' }] }) == 'si') { G.eq[c].cash -= r.x; G.eq[v].cash += r.x; G.own[r.i] = c; await io.dice(q, `${PROD[r.i].n} pasa a ${equipo(G, c)} por ${$m(r.x)}.`, 'compra'); await mira(G, socios(G, c)[0], io) } else await io.dice(q, 'No hubo acuerdo.', 'mal');
+    }
+    if (r.id == 'regala' && eq(G, q).cash >= r.x) { eq(G, q).cash -= r.x; G.eq[r.e].cash += r.x; await io.dice(q, `${q.n} le regala ${$m(r.x)} a ${equipo(G, r.e)}.`, 'bien') }
+  }
+}
+
+/* ---------- Turno ---------- */
+async function turno(G, io) {
+  const p = G.j[G.t];
+  if (!p.out) {
+    if (p.salta > 0) { p.salta--; await io.aviso(p, `${p.n} no juega`, p.salta ? 'Le queda un turno más de espera.' : 'En el próximo turno vuelve.', 'mal', 'letra') }
+    else {
+      for (; ;) {
+        const E = eq(G, p), q = { k: 'previa', inv: tierras(G, p.e).some(i => precio(G, i, 'nat') !== null || precio(G, i, 'mul') !== null), cupo: cupo(G, p.e), barr: G.barr && E.cash >= 100 };
+        const r = await io.pide(p, q);
+        if (r == 'invertir') await invierte(G, p, false, io);
+        else if (r == 'prestamo') { const x = +await io.pide(p, { k: 'prestamo', ic: 'banca', ti: '¿Cuánto pides?', tx: `Pagas 10% cada vez que pasas por la Banca. Al llegar a $10,000 de deuda tiras 3 dados y al llegar a $20,000, 4.`, max: q.cupo, paso: 1000, no: 'Mejor no' }); if (x > 0) await presta(G, p, x, io) }
+        else if (r == 'barrera') { const x = +await io.pide(p, { k: 'bote', ic: 'barrera', ti: 'Levantar la barrera', tx: `Hacen falta $2,000 entre todos. Ya hay ${$m(G.bote)}.`, max: Math.min(2000 - G.bote, Math.floor(E.cash / 100) * 100), paso: 100, no: 'No aportar' }); if (x > 0) { E.cash -= x; G.bote += x; await io.dice(p, `${p.n} aporta ${$m(x)} contra la barrera.`, 'pago'); if (G.bote >= 2000) { G.barr = false; G.bote = 0; await io.dice(p, 'Se levanta la barrera.', 'bien') } } }
+        else break;
+        if (G.fin) return; await revisa(G, io); if (G.fin || p.out) break;
+      }
+      if (!p.out && !G.fin) {
+        const ds = Array.from({ length: 2 + p.niv }, () => dado(G)); await io.dados(p, ds);
+        await camina(G, p, ds.reduce((a, b) => a + b), io);
+        if (!p.out && !G.fin && p.pos != BANCA) await cae(G, p, io);
+        if (!G.fin) await revisa(G, io);
+      }
+    }
+  }
+  if (!G.fin) { G.t = (G.t + 1) % G.j.length; if (G.t == G.ini) G.ronda++ }
+}
+
+/* ---------- Rivales ---------- */
+function costoSiete(G, e) { // lo que falta para el empate honroso con lo que ya tiene
+  const t = tierras(G, e); if (t.length < 7) return Infinity;
+  return t.map(i => PROD[i].nat.slice(G.nat[i], 2).reduce((a, b) => a + b, 0) + PROD[i].mul.slice(G.mul[i], 2).reduce((a, b) => a + b, 0)).sort((a, b) => a - b).slice(0, 7).reduce((a, b) => a + b, 0);
+}
+const vale = (G, e, i) => PROD[i].v * 3 + invertido(G, i) * 1.1 + (tierras(G, e).length >= 4 ? 1500 : 0) + (grupo(i).filter(k => k != i).every(k => G.own[k] === e) ? 1000 : 0);
+function piensa(G, p, q) {
+  const E = eq(G, p), t = tierras(G, p.e), deu = socios(G, p.e).reduce((s, x) => s + r50(x.deuda / 10), 0), guarda = 900 + deu, falta = costoSiete(G, p.e), sano = socios(G, p.e).reduce((s, x) => s + Math.max(0, 9000 - x.deuda), 0), todo = falta <= E.cash + cupo(G, p.e) * .85;
+  const sig = () => { let m = null; for (const i of t) for (const w of ['nat', 'mul']) if (G[w][i] < 2 || !q.o && t.length >= 7) { const x = precio(G, i, w, q.medio); if (x !== null && G[w][i] < 2 && (!m || x < m.x)) m = { i, w, x } } return m };
+  switch (q.k) {
+    case 'previa': { if (q.barr && t.some(i => G.mul[i]) && E.cash > 4000) return 'barrera'; const s = sig(); if (q.inv && s && (todo || s.x + guarda <= E.cash + (t.length > 1 ? sano : 0))) return 'invertir'; return 'tirar' }
+    case 'invertir': { const s = sig(); return s && (todo && alcanza(G, p, s.x) || s.x + guarda * (q.medio ? .5 : 1) <= E.cash + (t.length > 1 ? sano : 0)) ? { i: s.i, w: s.w } : null }
+    case 'bote': return Math.min(q.max, 1000);
+    case 'prestamo': return 0;
+    case 'deudor': { const s = q.lista.map(l => G.j[l.id]); return (s.find(x => nivel({ deuda: x.deuda + q.n }) == nivel(x)) || s.sort((a, b) => a.deuda - b.deuda)[0]).k }
+    case 'terreno': return !q.ops[0].no && (E.cash >= PROD[q.i].v || sano > 1000 || t.length >= 5) ? 'si' : 'no';
+    case 'ajeno': { const o = t.length, z = q.c1 + q.t1; if (q.ops[1] && !q.ops[1].no && (o >= 5 && o < 7 && z <= E.cash + sano + (o == 6 ? 9000 : 0) || z - q.y < 1500 && z < E.cash - guarda)) return 'uno'; return 'paga' }
+    case 'oro': return q.x >= 900 || E.cash < q.x ? 'oro' : 'cash';
+    case 'amortiza': { const m = Math.floor(Math.max(0, E.cash - (falta < 40000 ? 9000 : 2500)) / 1000) * 1000; return Math.min(q.max, p.deuda >= 10000 ? Math.max(m, Math.min(E.cash - 500, p.deuda - 9000) > 0 && E.cash - 500 >= p.deuda - 9000 ? p.deuda - 9000 : 0) : m) }
+    case 'embargo': case 'pierde': return [...q.lista].sort((a, b) => invertido(G, a.id) - invertido(G, b.id))[0].id;
+    case 'puja': return q.min <= Math.min(E.cash - 300, vale(G, p.e, q.i)) ? 'si' : 'no';
+    case 'elige': return [...q.lista].sort((a, b) => vale(G, p.e, b.id) - vale(G, p.e, a.id))[0].id;
+    case 'eligeInd': return q.lista[q.lista.length - 1].id;
+    case 'solo': return E.cash < 1500 && t.length < 3 && azar(G) < .4 ? 'si' : 'no';
+    case 'retiro': return 'si';
+    case 'acepta': return socios(G, q.e).every(x => x.deuda < 26000) && tierras(G, q.e).length + 2 >= t.length ? 'si' : 'no';
+    case 'trato': return q.vende ? q.x >= vale(G, p.e, q.i) * 1.25 ? 'si' : 'no' : q.x <= vale(G, p.e, q.i) && q.x < E.cash - guarda ? 'si' : 'no';
+    case 'asamblea': { if (azar(G) < .25) return null; const c = q.une.filter(e => socios(G, e).every(x => x.deuda < 26000)).sort((a, b) => tierras(G, b).length - tierras(G, a).length)[0]; if (c === undefined) return null; return { id: 'une', e: c } }
+  }
+  return q.ops ? q.ops[0].id : null;
+}
+
+
+/* el Sur (0 a 19) ocupa la mitad de abajo y el Norte (20 a 39) la de arriba; la barrera y la Banca quedan en la frontera */
+const xy=k=>{const i=(k+27)%40;return i<=12?[0,12-i]:i<=20?[i-12,0]:i<=32?[8,i-20]:[40-i,12]};
+
+/* ---------- Taller de piezas 3D: todo se arma con formas simples y colores por vértice ---------- */
+const T = THREE, lin = h => new T.Color(h).convertSRGBToLinear(), TAU = Math.PI * 2;
+const moldes = {}, molde = (k, f) => moldes[k] || (moldes[k] = (g => g.index ? g.toNonIndexed() : g)(f()));
+function cajaR(w, h, d, r) { // caja con cantos redondeados
+  const g = new T.BoxGeometry(1, 1, 1, 3, 3, 3).toNonIndexed(), p = g.attributes.position, n = g.attributes.normal, S = [w, h, d], a = new T.Vector3(), b = new T.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    [p.getX(i), p.getY(i), p.getZ(i)].forEach((u, k) => { const q = Math.round((u + .5) * 3), s = S[k] / 2, v = [-s, r - s, s - r, s][q]; a.setComponent(k, v); b.setComponent(k, Math.max(r - s, Math.min(s - r, v))) });
+    a.sub(b); const l = a.length() || 1; a.multiplyScalar(1 / l); n.setXYZ(i, a.x, a.y, a.z); b.addScaledVector(a, r); p.setXYZ(i, b.x, b.y, b.z);
+  }
+  return g;
+}
+class Pz {
+  constructor() { this.v = []; this.n = []; this.c = [] }
+  pon(g, c, x = 0, y = 0, z = 0, o = {}) {
+    const m = new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(o.rx || 0, o.ry || 0, o.rz || 0, o.or || 'XYZ')), new T.Vector3(o.sx || 1, o.sy || 1, o.sz || 1)), k = lin(c);
+    return this.mete(g.attributes.position.array, g.attributes.normal.array, m, k);
+  }
+  mete(P, Q, m, k, C) {
+    const nm = new T.Matrix3().getNormalMatrix(m), V = new T.Vector3();
+    for (let i = 0; i < P.length; i += 3) { V.set(P[i], P[i + 1], P[i + 2]).applyMatrix4(m); this.v.push(V.x, V.y, V.z); V.set(Q[i], Q[i + 1], Q[i + 2]).applyMatrix3(nm).normalize(); this.n.push(V.x, V.y, V.z); if (C) this.c.push(C[i], C[i + 1], C[i + 2]); else this.c.push(k.r, k.g, k.b) }
+    return this;
+  }
+  une(q, x = 0, y = 0, z = 0, s = 1, ry = 0) { return this.mete(q.v, q.n, new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(0, ry, 0)), new T.Vector3(s, s, s)), null, q.c) }
+  /* en caja, cil, cono e y es la base; en esf, toro y disco es el centro */
+  caja(w, h, d, c, x = 0, y = 0, z = 0, o = {}) { const r = o.r ?? Math.min(w, h, d) * .16; return this.pon(molde(`c${w},${h},${d},${r}`, () => cajaR(w, h, d, r)), c, x, y + h / 2, z, o) }
+  bloque(w, h, d, c, x = 0, y = 0, z = 0, o = {}) { return this.pon(molde('b', () => new T.BoxGeometry(1, 1, 1)), c, x, y + h / 2, z, { ...o, sx: w, sy: h, sz: d }) }
+  cil(a, b, h, c, x = 0, y = 0, z = 0, o = {}) { const s = o.s || 18; return this.pon(molde(`l${a},${b},${h},${s}`, () => new T.CylinderGeometry(a, b, h, s)), c, x, y + h / 2, z, o) }
+  cono(r, h, c, x = 0, y = 0, z = 0, o = {}) { return this.cil(.001, r, h, c, x, y, z, o) }
+  esf(r, c, x = 0, y = 0, z = 0, o = {}) { const s = o.s || 14; return this.pon(molde(`e${s}`, () => new T.SphereGeometry(1, s, Math.round(s * .7))), c, x, y, z, { ...o, sx: r * (o.sx || 1), sy: r * (o.sy || 1), sz: r * (o.sz || 1) }) }
+  toro(R, r, c, x = 0, y = 0, z = 0, o = {}) { const a = o.arco || TAU; return this.pon(molde(`t${R},${r},${a}`, () => new T.TorusGeometry(R, r, 8, Math.max(6, Math.round(22 * a / TAU)), a)), c, x, y, z, o) }
+  disco(r, h, c, x = 0, y = 0, z = 0, o = {}) { return this.pon(molde(`d${r},${h}`, () => new T.CylinderGeometry(r, r, h, 24)), c, x, y, z, { rx: Math.PI / 2, ...o }) }
+  roca(r, c, x = 0, y = 0, z = 0, o = {}) { return this.pon(molde('r', () => new T.DodecahedronGeometry(1)), c, x, y, z, { ...o, sx: r * (o.sx || 1), sy: r * (o.sy || 1), sz: r * (o.sz || 1) }) }
+  silueta(k, pts, h, c, x = 0, y = 0, z = 0, o = {}) { return this.pon(molde('s' + k, () => { const s = typeof pts == 'function' ? pts() : new T.Shape(pts.map(p => new T.Vector2(...p))); return new T.ExtrudeGeometry(s, { depth: h, bevelEnabled: true, bevelSize: .015, bevelThickness: .015, bevelSegments: 2, curveSegments: 14 }) }), c, x, y, z, o) }
+  geo() { if (!this.g) { this.g = new T.BufferGeometry(); for (const [k, a] of [['position', this.v], ['normal', this.n], ['color', this.c]]) this.g.setAttribute(k, new T.BufferAttribute(new Float32Array(a), 3)) } return this.g }
+}
+
+/* ---------- Colores ---------- */
+const K = '#2b0d14', CR = '#fff4e6', RO = '#d8322f', RS = '#9e1f28', AM = '#ffc233', AO = '#d98f0c', VE = '#3f9b47', VO = '#2b7038', AZ = '#2f68c9', NA = '#22307f', NO = '#151d55', GR = '#a9a2b4', GO = '#5e5264', MA = '#7a4226', MO = '#4d2613';
+const TINTE = { nar: '#e8701a', ver: '#2f8f45', ama: '#c99700', cel: '#2a86c7', lil: '#8246bd' };
+const FON = ['#2f49b5', '#12a196', '#ec3f84', '#f0862a', '#f4c22b', '#7b5bd6'];
+
+/* ---------- Los objetos de las casillas ---------- */
+const lingote = (q, c, x, y, z, ry = 0, e = 1) => q.pon(molde('lin', () => new T.CylinderGeometry(.5, .72, 1, 4, 1).rotateY(Math.PI / 4)), c, x, y + .055 * e, z, { ry, sx: .27 * e, sy: .11 * e, sz: .15 * e });
+const pila = c => q => { lingote(q, c, -.13, 0, .03, 0, 1.15); lingote(q, c, .15, 0, .03, 0, 1.15); lingote(q, c, .01, 0, -.17, 0, 1.15); lingote(q, c, .01, .127, -.02, .1, 1.15) };
+const rueda = (q, r, x, y, z, c = AM) => q.disco(r, r * .55, K, x, y, z, { rx: 0, rz: Math.PI / 2 }).disco(r * .5, r * .62, c, x, y, z, { rx: 0, rz: Math.PI / 2 });
+const corazon = () => { const s = new T.Shape(); s.moveTo(0, -.24); s.bezierCurveTo(-.42, .06, -.24, .34, 0, .15); s.bezierCurveTo(.24, .34, .42, .06, 0, -.24); return s };
+const OBJ = {
+  azucar: q => { [[-.17, -.05, .1], [-.05, -.14, .02], [.07, -.08, -.06], [.17, -.14, -.12]].forEach(([x, z, t], i) => { q.cil(.036, .04, .52, i % 2 ? '#8cc152' : '#a5cf5a', x, 0, z, { rz: t, s: 10 }); [.12, .26, .4].forEach(y => q.cil(.044, .044, .018, '#5f9636', x - t * (y - .26), y, z, { rz: t, s: 10 })); for (let k = 0; k < 3; k++) q.esf(.15, VE, x - t * .27 + Math.cos(k * 2.1 + i) * .09, .56, z + Math.sin(k * 2.1 + i) * .09, { sx: 1, sy: .22, sz: .2, ry: -k * 2.1 - i, rz: .5, s: 8 }) }); q.caja(.15, .12, .12, '#ffffff', -.03, 0, .15).caja(.11, .1, .1, '#ffffff', .12, 0, .15, { ry: .4 }) },
+  banano: q => { [[-.09, .3], [0, 0], [.09, -.3]].forEach(([z, t], i) => { q.toro(.25, .058, i == 1 ? '#ffd84a' : AM, 0, .35, z, { rx: t, rz: Math.PI + .45, arco: Math.PI - .9 }); q.esf(.045, MA, -.225, .24 + i * .003, z * 1.1, { s: 8 }) }); q.cil(.05, .06, .1, MA, .24, .2, 0, { rz: -.6, s: 8 }) },
+  cacao: q => { q.esf(.13, '#c9622b', -.1, .24, -.05, { sy: 1.75, rz: .25 }).esf(.12, '#a84e20', .12, .2, -.09, { sy: 1.65, rz: -.35 }); q.esf(.12, '#c9622b', .05, .1, .13, { sx: 1.7, sy: .85 }).esf(.1, CR, .05, .145, .135, { sx: 1.7, sy: .7 }); for (let i = 0; i < 5; i++) q.esf(.034, MA, -.07 + i * .06, .2, .14 + (i % 2) * .03, { s: 8 }); q.cil(.015, .02, .08, VO, -.16, .43, -.05, { rz: .3, s: 6 }) },
+  algodon: q => { q.cil(.022, .03, .34, MA, 0, 0, 0, { s: 8 }); [[0, .45, 0, 1.15], [-.17, .32, .03, .85], [.17, .34, .02, .85]].forEach(([x, y, z, e]) => { [[0, .05, 0], [-.07, 0, .03], [.07, 0, .03], [0, 0, -.06], [0, -.02, .08]].forEach(([a, b, c]) => q.esf(.082 * e, '#ffffff', x + a * e, y + b * e, z + c * e, { s: 10 })) }); [-1, 1].forEach(s => q.cil(.014, .016, .2, MA, s * .08, .16, .01, { rz: -s * .9, s: 6 }).esf(.13, VE, s * .15, .13, .06, { sy: .18, sz: .55, rz: s * .4, s: 10 })) },
+  tabaco: q => { for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + .3, y = i % 2 ? .25 : .34; q.esf(.24, i % 2 ? VE : '#56b04f', Math.sin(a) * .13, y, Math.cos(a) * .1, { sx: .5, sy: 1.05, sz: .1, ry: a, rx: .45, or: 'YXZ', s: 12 }) } q.cil(.028, .04, .36, VO, 0, 0, 0, { s: 8 }).esf(.06, '#ff9db5', 0, .58, 0, { s: 8 }) },
+  granos: q => { q.cil(.03, .04, .16, MA, 0, 0, 0, { s: 8 }); [[0, .34, 0, .19], [-.14, .25, .02, .14], [.15, .26, -.01, .14], [.02, .24, .12, .13]].forEach(([x, y, z, r], i) => q.esf(r, i % 2 ? VO : VE, x, y, z, { s: 12 })); [[-.05, .37, .17], [.08, .3, .2], [-.17, .27, .14], [.19, .3, .1], [.04, .47, .11], [-.06, .24, .22], [.1, .41, .14], [-.12, .36, .13]].forEach(p => q.esf(.04, RO, ...p, { s: 8 })) },
+  pesca: q => { q.cil(.16, .18, .04, MA, 0, 0, 0).cil(.018, .018, .16, MA, 0, .03, 0, { s: 6 }); q.esf(.19, '#3f86e0', 0, .32, 0, { sx: 1.45, sy: .88, sz: .55 }).esf(.17, '#d5e8ff', .02, .28, 0, { sx: 1.35, sy: .7, sz: .58 }); q.silueta('cola', [[0, 0], [-.17, .16], [-.11, 0], [-.17, -.16]], .03, NA, -.22, .32, -.015); q.silueta('aleta', [[-.12, 0], [.1, 0], [-.08, .12]], .03, NA, 0, .46, -.015); [-1, 1].forEach(s => q.esf(.036, '#ffffff', .19, .35, s * .075, { s: 8 }).esf(.02, K, .205, .355, s * .098, { s: 8 })) },
+  ganado: q => { q.caja(.42, .24, .23, '#ffffff', -.03, .15, 0, { r: .08 }); [[-.1, .3, .1, .09], [.06, .24, .11, .07], [-.14, .36, -.02, .1], [.08, .36, .03, .07]].forEach(([x, y, z, r]) => q.esf(r, MA, x, y, z, { sy: .75, sz: .55, s: 10 })); [[-.18, .07], [.12, .07], [-.18, -.07], [.12, -.07]].forEach(([x, z]) => q.cil(.03, .03, .16, '#ffffff', x, 0, z, { s: 8 }).cil(.034, .034, .04, K, x, 0, z, { s: 8 })); q.caja(.16, .17, .16, MA, .23, .29, 0, { r: .05 }).caja(.09, .09, .13, '#ffb3b0', .31, .28, 0, { r: .04 }); [-1, 1].forEach(s => q.cono(.022, .1, AM, .21, .45, s * .06, { rx: s * .35, s: 8 }).esf(.05, MA, .19, .42, s * .11, { sy: .4, s: 8 }).esf(.018, K, .3, .41, s * .05, { s: 6 })); q.esf(.05, '#ffb3b0', -.04, .14, 0, { s: 8 }) },
+  cobre: pila('#e07b45'), estano: pila('#c4cadb'),
+  hierro: q => { q.pon(molde('vag', () => new T.CylinderGeometry(.72, .5, 1, 4, 1).rotateY(Math.PI / 4)), GO, 0, .2, 0, { sx: .42, sy: .22, sz: .28 }).caja(.46, .03, .32, GR, 0, .3, 0); [[-.13, .35, .05, .1], [.02, .37, -.04, .12], [.14, .34, .05, .09], [-.03, .35, .1, .07]].forEach(([x, y, z, r], i) => q.roca(r, i % 2 ? '#a2563f' : '#7f4032', x, y, z, { rx: i, ry: i * 2 })); [[-.13, .13], [.13, .13], [-.13, -.13], [.13, -.13]].forEach(([x, z]) => q.disco(.07, .04, K, x, .07, z).disco(.03, .05, GR, x, .07, z)) },
+  crudo: q => { const t = .11; [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => q.cil(.012, .018, .57, NA, -.09 + a * .085, 0, -.05 + b * .085, { rz: a * .13, rx: -b * .13, or: 'ZXY', s: 6 })); [[.14, .27], [.29, .19], [.43, .12]].forEach(([y, w]) => q.bloque(w, .018, w, NA, -.09, y, -.05)); q.caja(.12, .06, .12, RO, -.09, .53, -.05); q.cil(.1, .1, .26, NO, .19, 0, .1).cil(.108, .108, .03, AZ, .19, .02, .1).cil(.108, .108, .03, AZ, .19, .115, .1).cil(.108, .108, .03, AZ, .19, .21, .1).esf(.035, AM, .19, .15, .195, { sz: .4, s: 8 }) },
+  caramelo: q => { q.esf(.17, '#f0487f', 0, .24, 0); [-.5, 0, .5].forEach(a => q.toro(.168, .016, '#ffffff', 0, .24, 0, { ry: Math.PI / 2 + a, rx: .4 })); [-1, 1].forEach(s => q.cono(.13, .17, '#ff9cc0', s * .235, .155, 0, { rz: s * Math.PI / 2, s: 9 })); q.esf(.09, AM, -.17, .09, .17).esf(.08, '#55c2b0', .19, .08, .16) },
+  mermelada: q => { q.cil(.16, .15, .28, '#ef5a1c', 0, 0, 0).cil(.164, .162, .14, CR, 0, .07, 0).cil(.172, .172, .07, AM, 0, .28, 0).cil(.12, .15, .02, AO, 0, .35, 0); q.toro(.06, .018, AO, 0, .16, .162, { rz: Math.PI + .5, arco: Math.PI - 1 }) },
+  chocolate: q => { const o = { rx: -.28 }; q.caja(.36, .5, .06, MO, 0, .02, 0, o); for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) q.caja(.095, .095, .05, '#6b3a20', -.115 + c * .115, .3 + r * .115, -.02 - r * .032, { ...o, r: .02 }); q.caja(.39, .27, .09, RO, 0, .005, .045, o).caja(.395, .07, .1, AM, 0, .1, .045, o) },
+  ropa: q => { q.silueta('camisa', [[-.1, .5], [-.27, .4], [-.2, .24], [-.14, .28], [-.14, .02], [.14, .02], [.14, .28], [.2, .24], [.27, .4], [.1, .5], [.05, .45], [-.05, .45]], .08, AZ, 0, .02, -.04).bloque(.29, .06, .115, AM, 0, .2, 0); q.toro(.06, .018, CR, 0, .5, 0, { rx: .9 }) },
+  cigarro: q => { [[-.0, .055, .1], [0, .055, -.03], [0, .16, .035]].forEach(([x, y, z], i) => { q.cil(.055, .055, .46, i == 2 ? '#8a4d2c' : MA, 0, y - .23, z, { rz: Math.PI / 2, s: 12 }).cil(.058, .058, .07, AM, .08, y - .035, z, { rz: Math.PI / 2, s: 12 }).cil(.059, .059, .03, RO, .08, y - .015, z, { rz: Math.PI / 2, s: 12 }).esf(.053, MO, .23, y, z, { sx: .5, s: 8 }) }); q.caja(.52, .025, .32, '#c98a4a', 0, -.001, .03) },
+  cafe: q => { q.cil(.24, .19, .035, CR, 0, 0, 0).cil(.17, .11, .2, RO, 0, .03, 0).cil(.15, .15, .012, '#3a1a0c', 0, .222, 0).toro(.17, .014, '#ff6a60', 0, .23, 0, { rx: Math.PI / 2 }).toro(.075, .022, RO, .19, .14, 0); [-.05, .05].forEach((x, i) => q.toro(.05, .013, '#ffffff', x, .33, 0, { rz: i ? 1.4 : -1.7, arco: 2.6 }).toro(.05, .013, '#ffffff', x + (i ? .03 : -.03), .41, 0, { rz: i ? -1.7 : 1.4, arco: 2.2 })) },
+  lata: q => { q.cil(.18, .18, .24, '#cfd6e6', 0, 0, 0).cil(.184, .184, .15, AZ, 0, .045, 0).toro(.175, .014, '#ffffff', 0, .24, 0, { rx: Math.PI / 2 }).cil(.15, .15, .01, '#e0795a', 0, .225, 0).disco(.17, .015, '#e6ebf5', 0, .37, -.17, { rx: Math.PI / 2 - .35 }).toro(.03, .01, '#ffffff', 0, .4, -.14); q.esf(.07, CR, 0, .12, .165, { sx: 1.4, sy: .7, sz: .4, s: 10 }) },
+  zapato: q => { q.caja(.46, .045, .17, K, 0, 0, 0, { r: .02 }).esf(.1, MA, .13, .08, 0, { sx: 1.1, sy: .8, sz: .85 }).caja(.26, .13, .155, MA, -.09, .035, 0, { r: .05 }).cil(.07, .085, .16, MA, -.13, .12, 0, { sz: .95 }).cil(.06, .06, .01, MO, -.13, .277, 0); [0, .05, .1].forEach(x => q.bloque(.018, .018, .12, CR, x - .03, .165 - x * .45, 0, { rz: -.4 })) },
+  cable: q => { [0, 1, 2, 3].forEach(i => q.toro(.17, .042, i % 2 ? '#e8824a' : '#c9622b', 0, .045 + i * .075, 0, { rx: Math.PI / 2 })); q.toro(.12, .02, K, .2, .06, .1, { rx: Math.PI / 2, rz: -1.2, arco: 2 }).caja(.09, .07, .08, NA, .27, .02, .2).bloque(.012, .012, .06, '#e6ebf5', .25, .05, .26).bloque(.012, .012, .06, '#e6ebf5', .29, .05, .26) },
+  chip: q => { q.caja(.5, .33, .05, K, 0, .15, -.02, { r: .02 }).bloque(.44, .27, .01, '#37c3e8', 0, .18, .008).bloque(.44, .06, .012, '#1c86c2', 0, .18, .009).cil(.03, .03, .13, GO, 0, .03, -.03, { s: 8 }).caja(.24, .03, .16, GO, 0, 0, -.02); [[-.13, .1], [-.04, .16], [.05, .07], [.14, .13]].forEach(([x, h]) => q.bloque(.05, h, .012, AM, x, .24, .012)) },
+  tractor: q => { q.caja(.26, .13, .17, RO, .08, .13, 0, { r: .03 }).caja(.16, .1, .2, RS, -.1, .13, 0, { r: .02 }).caja(.17, .17, .19, '#bfe0ff', -.09, .23, 0, { r: .02 }).caja(.21, .03, .23, RO, -.09, .4, 0).cil(.016, .016, .14, GO, .14, .25, .04, { s: 6 }); [-1, 1].forEach(s => { q.disco(.13, .07, K, -.12, .13, s * .14).disco(.06, .08, AM, -.12, .13, s * .14).disco(.075, .05, K, .15, .075, s * .11).disco(.035, .06, AM, .15, .075, s * .11) }) },
+  surtidor: q => { q.caja(.24, .42, .18, RO, -.02, .03, 0, { r: .03 }).caja(.3, .035, .24, GO, -.02, 0, 0).bloque(.17, .11, .01, CR, -.02, .3, .092).bloque(.17, .035, .012, K, -.02, .32, .093).caja(.26, .05, .2, CR, -.02, .45, 0).toro(.11, .016, K, .13, .2, .03, { rz: -Math.PI / 2 - .2, arco: 3.3 }).caja(.035, .1, .05, K, .15, .28, .03).esf(.045, AM, -.02, .17, .092, { sy: 1.25, sz: .3, s: 10 }) },
+  asamblea: q => { q.cil(.06, .1, .15, MO, 0, 0, 0).cil(.2, .2, .035, '#b8703f', 0, .15, 0); FON.slice(0, 5).forEach((c, i) => { const a = i / 5 * TAU + .3, x = Math.sin(a) * .29, z = Math.cos(a) * .24; q.cono(.075, .2, c, x, 0, z, { s: 10 }).esf(.055, i % 2 ? '#8a5230' : '#f0c3a0', x, .23, z, { s: 10 }) }); q.bloque(.1, .008, .07, CR, .03, .186, .02, { ry: .4 }) },
+  mano: q => { q.cil(.13, .16, .045, CR, 0, 0, 0).cil(.02, .02, .1, CR, 0, .03, 0, { s: 8 }).silueta('cor', corazon, .1, RO, 0, .36, -.05, { sx: .95, sy: .95 }).esf(.03, '#ff9d95', -.12, .44, .07, { sz: .3, sy: 1.5, rz: -.5, s: 8 }) },
+  letra: q => { const o = { rx: -.3 }; q.caja(.36, .48, .03, '#ffffff', 0, .02, 0, { ...o, r: .01 }); [.42, .35, .28].forEach((y, i) => q.bloque(i == 2 ? .16 : .26, .02, .01, GO, i == 2 ? -.05 : 0, y, .032 - (y - .25) * .31, o)); q.disco(.065, .03, RO, .09, .13, .07, { rx: Math.PI / 2 - .3 }).bloque(.03, .09, .012, RS, .07, .02, .1, o).bloque(.03, .09, .012, RS, .12, .02, .1, o); q.cil(.008, .012, .3, AM, .2, .06, .1, { rz: -.35, s: 6 }).esf(.06, '#dfe6ff', .27, .37, .1, { sx: .5, sy: 1.8, sz: .2, rz: -.35, s: 8 }) },
+  oferta: q => { q.disco(.24, .06, AM, 0, .27, 0).toro(.215, .018, AO, 0, .27, .03).toro(.215, .018, AO, 0, .27, -.03).caja(.2, .05, .12, AO, 0, 0, 0); q.bloque(.035, .3, .02, RS, 0, .12, .038, { rz: -.65 }).toro(.045, .018, RS, -.085, .35, .038).toro(.045, .018, RS, .085, .19, .038) },
+  fuga: q => { q.caja(.38, .27, .15, MA, 0, .08, 0, { r: .035 }); [-.11, .11].forEach(x => q.caja(.035, .28, .16, AM, x, .075, 0, { r: .01 })); q.toro(.055, .014, MO, 0, .35, 0, { arco: Math.PI }); [[-.1, .34, .3], [.08, .35, -.25]].forEach(([x, y, r]) => q.bloque(.11, .1, .012, '#69b56a', x, y - .03, -.02, { rz: r })); [-1, 1].forEach(s => [[.25, .26, .5], [.29, .31, .75], [.31, .37, 1]].forEach(([x, y, a], i) => q.esf(.11 - i * .006, '#ffffff', s * x, y, -.02, { sx: 1.15, sy: .32, sz: .25, rz: s * a, s: 9 }))) },
+  golpe: q => { const o = '#66793f'; q.caja(.44, .1, .2, o, 0, .09, 0, { r: .03 }); [-1, 1].forEach(s => { q.caja(.48, .11, .07, '#39402a', 0, .01, s * .12, { r: .05 }); [-.16, -.05, .06, .17].forEach(x => q.disco(.035, .08, '#8d9a62', x, .065, s * .125)) }); q.cil(.11, .13, .1, '#7b8f4d', -.03, .19, 0).cil(.05, .05, .02, '#39402a', -.05, .29, 0).cil(.02, .024, .3, '#4d5a30', .2, .1, 0, { rz: -Math.PI / 2 + .12, s: 10 }).cil(.032, .032, .04, '#39402a', .345, .245, 0, { rz: -Math.PI / 2 + .12, s: 10 }); q.esf(.03, AM, -.03, .25, .115, { sz: .3, s: 6 }) },
+  barrera: q => { q.caja(.1, .3, .1, GO, -.34, 0, 0).caja(.14, .03, .14, K, -.34, 0, 0).esf(.04, AM, -.34, .33, 0, { s: 10 }).caja(.05, .24, .06, GO, .34, 0, 0) },
+  barra: q => { q.caja(.72, .06, .045, '#ffffff', .34, -.03, 0, { r: .015 }); [.1, .28, .46, .64].forEach(x => q.bloque(.075, .062, .047, RO, x, -.031, 0, { rz: -.35 })) },
+  industria: q => { q.caja(.44, .18, .26, RO, 0, 0, 0, { r: .012 }); [-.147, 0, .147].forEach(x => q.pon(molde('dien', () => { const s = new T.Shape([[-.5, 0], [.5, 0], [-.5, 1]].map(p => new T.Vector2(...p))); return new T.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false }) }), RS, x, .18, -.13, { sx: .146, sy: .1, sz: .26 })); [-.14, 0, .14].forEach(x => q.bloque(.075, .07, .012, AM, x, .06, .131)); q.cil(.035, .045, .34, GO, .15, .1, -.06).cil(.03, .038, .28, GO, .06, .1, -.07); [[.15, .5, .06], [.2, .57, .075], [.06, .43, .045], [.1, .49, .05]].forEach(([x, y, r]) => q.esf(r, '#f3eef0', x, y, -.06, { s: 9 })) },
+  ayuda: q => { ['#ffffff', '#ffe3b0', '#ffffff', '#cfe0ff', '#ffffff', '#ffe3b0'].forEach((c, i) => q.bloque(.36, .03, .27, c, -.02, i * .034, 0, { ry: Math.sin(i * 2.3) * .16 })); q.caja(.17, .05, .11, RS, .02, .21, .02).cil(.03, .04, .09, MA, .02, .25, .02, { s: 10 }).esf(.055, MA, .02, .37, .02, { s: 12 }); q.bloque(.15, .012, .07, '#69b56a', .2, .001, .16, { ry: .3 }) },
+  espejo: q => { const o = { rx: -.15 }; q.toro(.17, .035, AO, 0, .39, 0, o).disco(.165, .02, '#bfe6ff', 0, .39, 0, { rx: Math.PI / 2 - .15 }).cil(.028, .04, .2, AO, 0, .02, .05, o).esf(.045, AM, 0, .03, .055, { s: 10 }); [0, 1, 2, 3, 4, 5, 6, 7].forEach(i => q.esf(.024, AM, Math.cos(i / 8 * TAU) * .2, .39 + Math.sin(i / 8 * TAU) * .2, 0, { s: 7 })); q.bloque(.03, .16, .008, '#ffffff', -.04, .33, .014, { rz: -.6, rx: -.15 }) },
+  nopago: q => { const o = { rx: -.18 }; q.caja(.38, .4, .05, '#ffffff', 0, .02, 0, { ...o, r: .015 }).caja(.39, .1, .06, VE, 0, .33, -.028, { ...o, r: .015 }); [-.1, .1].forEach(x => q.cil(.015, .015, .08, K, x, .4, -.03, { s: 6 })); q.bloque(.05, .13, .02, VE, -.075, .09, .045, { rz: .8, rx: -.18 }).bloque(.05, .25, .02, VE, .055, .085, .035, { rz: -.65, rx: -.18 }) },
+  banca: q => { q.caja(.56, .04, .36, '#d9d3e6', 0, 0, 0).caja(.5, .04, .31, CR, 0, .04, 0).bloque(.38, .24, .2, NA, 0, .08, -.03); [-.18, -.06, .06, .18].forEach(x => q.cil(.03, .034, .24, '#ffffff', x, .08, .1, { s: 12 })); q.caja(.5, .045, .32, CR, 0, .32, 0).silueta('front', [[-.27, 0], [.27, 0], [0, .15]], .26, NA, 0, .375, -.13).disco(.04, .02, AM, 0, .43, .155).bloque(.08, .16, .02, AM, 0, .08, .075) },
+  oro: pila(AM), candado: q => { q.toro(.12, .034, GR, 0, .3, 0, { arco: Math.PI }).cil(.034, .034, .08, GR, -.12, .23, 0, { s: 10 }).cil(.034, .034, .08, GR, .12, .23, 0, { s: 10 }).caja(.38, .28, .17, AM, 0, 0, 0, { r: .05 }).disco(.045, .02, K, 0, .16, .085).bloque(.03, .09, .02, K, 0, .05, .085) }
+};
+const hechos = {}, objeto = k => hechos[k] || (hechos[k] = (q => { OBJ[k](q); return q })(new Pz()));
+
+/* ---------- Los presidentes ---------- */
+const ojos = (q, x, y, z, r = .042) => [-1, 1].forEach(s => q.esf(r, '#ffffff', s * x, y, z, { s: 10 }).esf(r * .6, K, s * x * .97, y, z + r * .62, { s: 8 }));
+const cuerpo = (q, a, traje) => { q.cil(.29, .31, .07, FON[a], 0, 0, 0, { s: 28 }).toro(.29, .02, '#ffffff', 0, .07, 0, { rx: Math.PI / 2 }).cil(.12, .2, .36, traje, 0, .07, 0); q.silueta('camisa2', [[-.055, .16], [.055, .16], [0, 0]], .01, '#ffffff', 0, .24, .135, { rx: -.2 }).bloque(.024, .12, .012, RO, 0, .25, .165, { rx: -.2 }); q.toro(.185, .026, AM, 0, .25, .01, { rx: Math.PI / 2 - .1, ry: .62, sy: .95 }).toro(.187, .01, RO, 0, .25, .01, { rx: Math.PI / 2 - .1, ry: .62, sy: .95, sz: 2.9 }); [-1, 1].forEach(s => q.esf(.06, traje, s * .18, .28, .03, { sy: 1.7, rz: s * .3, s: 10 })) };
+const BICHO = [
+  q => { cuerpo(q, 0, K); q.esf(.21, '#f7a92b', 0, .62, 0, { sy: .95 }); [-1, 1].forEach(s => q.esf(.07, '#e08b12', s * .15, .79, -.01, { sz: .6 }).esf(.04, K, s * .15, .79, .03, { sz: .5, s: 8 })); q.esf(.1, CR, 0, .565, .145, { sx: 1.2, sy: .78, sz: .8 }).esf(.036, K, 0, .605, .222, { sx: 1.3, sy: .8, s: 8 }); ojos(q, .085, .67, .16); [[-.13, .74, .1], [0, .81, .08], [.13, .74, .1], [-.2, .62, .05], [.2, .62, .05], [-.17, .53, .08], [.17, .53, .08], [-.07, .82, -.02], [.07, .82, -.02], [0, .76, .15], [-.17, .7, -.09], [.17, .7, -.09]].forEach(p => q.esf(.028, MA, ...p, { s: 7 })) },
+  q => { cuerpo(q, 1, '#17141f'); q.esf(.19, '#1b1824', 0, .62, 0).esf(.14, '#ffffff', 0, .54, .09, { sy: .9, sz: .8 }); q.esf(.1, '#ff9a1f', .11, .63, .2, { sx: .8, sy: .85, sz: 2.1, ry: .55 }).esf(.095, '#ffd23f', .11, .665, .2, { sx: .7, sy: .55, sz: 2, ry: .55 }).esf(.055, K, .212, .605, .36, { sy: 1.05, s: 9 }); [-1, 1].forEach(s => q.esf(.055, '#3fb4ff', s * .1 - .02, .68, .125, { s: 10 }).esf(.034, '#ffffff', s * .1 - .02, .685, .158, { s: 8 }).esf(.022, K, s * .1 - .015, .685, .185, { s: 7 })); q.cono(.05, .12, '#1b1824', 0, .79, -.03, { rx: -.5 }) },
+  q => { cuerpo(q, 2, NA); q.cil(.085, .115, .32, '#f6e6cf', 0, .4, -.01).esf(.13, '#fff4e2', 0, .8, .03, { sx: .95, sy: .95, sz: 1.15 }).esf(.075, '#ecd4b4', 0, .765, .16, { sx: 1.05, sy: .8 }).esf(.026, K, 0, .79, .228, { sx: 1.4, s: 7 }); [-1, 1].forEach(s => q.cono(.036, .19, '#f6e6cf', s * .075, .88, 0, { rz: -s * .12, s: 9 }).esf(.03, '#e58aa0', s * .078, .945, .022, { sy: 1.8, sz: .5, s: 7 }).esf(.022, K, s * .078, .83, .14, { s: 8 }).esf(.04, s < 0 ? '#ffd23f' : '#3fb4ff', s * .12, .55, .05, { s: 8 })); [[0, .93, .04], [-.05, .915, .06], [.05, .915, .06], [0, .9, .1]].forEach(p => q.esf(.05, '#c98a4a', ...p, { s: 8 })); q.toro(.11, .022, '#ff5c9a', 0, .5, 0, { rx: Math.PI / 2 }) },
+  q => { cuerpo(q, 3, VO); q.caja(.36, .32, .34, '#8f5733', 0, .45, .01, { r: .12 }).caja(.28, .2, .16, '#a86d45', 0, .46, .15, { r: .07 }).esf(.022, K, -.05, .61, .228, { s: 7 }).esf(.022, K, .05, .61, .228, { s: 7 }).bloque(.012, .05, .01, K, 0, .53, .23); [-1, 1].forEach(s => q.esf(.045, '#6d3d21', s * .14, .78, -.03, { sz: .6, s: 9 }).esf(.03, K, s * .125, .68, .165, { sy: .55, s: 8 }).bloque(.07, .02, .02, '#6d3d21', s * .125, .69, .178)) },
+  q => { cuerpo(q, 4, AZ); q.esf(.25, '#7d5a2c', 0, .34, -.13, { sy: 1.1, sz: .7 }).toro(.23, .03, '#e6c079', 0, .34, -.09, { sy: 1.08 }); [[0, .4, -.3], [-.12, .3, -.27], [.12, .3, -.27]].forEach(p => q.esf(.065, '#5b3f1c', ...p, { sz: .5, s: 8 })); q.esf(.185, '#5cb85f', 0, .64, .03, { sy: .92 }).esf(.12, '#7dcf7a', 0, .59, .115, { sx: 1.15, sy: .6 }); [-1, 1].forEach(s => q.esf(.075, '#5cb85f', s * .095, .77, .06, { s: 10 }).esf(.056, '#ffffff', s * .097, .785, .1, { s: 10 }).esf(.03, K, s * .092, .788, .142, { s: 8 })); q.toro(.07, .009, K, 0, .625, .165, { rz: Math.PI + .5, arco: Math.PI - 1, rx: -.2 }) },
+  q => { cuerpo(q, 5, K); q.esf(.21, '#93715a', 0, .62, 0, { sy: .95 }).esf(.165, '#f0dfc0', 0, .61, .075, { sy: .88, sz: .9 }); [-1, 1].forEach(s => q.esf(.065, '#5c3f2b', s * .095, .625, .175, { sx: 1.1, sy: .62, sz: .6, rz: s * .5, s: 10 }).esf(.026, '#ffffff', s * .085, .64, .212, { s: 8 }).esf(.016, K, s * .083, .64, .232, { s: 7 })); q.esf(.034, K, 0, .59, .222, { sx: 1.4, s: 8 }).toro(.06, .008, '#5c3f2b', 0, .575, .205, { rz: Math.PI + .3, arco: Math.PI - .6 }); [-.06, 0, .06].forEach(x => q.cono(.035, .11, '#93715a', x, .79, .01, { rz: -x * 6, s: 7 })) }
+];
+const bichos = {}, bicho = a => bichos[a] || (bichos[a] = (q => { BICHO[a](q); return q })(new Pz()));
+
+/* ---------- Industrias ---------- */
+const taller = {}, edificio = (a, norte) => taller[a + '' + norte] || (taller[a + '' + norte] = (() => {
+  const q = new Pz(), c = FON[a];
+  if (norte) { q.caja(.23, .2, .2, c, 0, 0, 0, { r: .015 }).bloque(.236, .035, .206, '#ffffff', 0, .05, 0).bloque(.236, .035, .206, '#ffffff', 0, .12, 0); [-.06, .05].forEach((x, i) => q.cil(.026, .032, .2 + i * .06, GO, x, .19, -.03, { s: 9 }).cil(.029, .029, .025, RO, x, .36 + i * .06, -.03, { s: 9 })) }
+  else { q.caja(.21, .12, .18, c, 0, 0, 0, { r: .012 }).silueta('techo', [[-.12, 0], [.12, 0], [0, .1]], .17, CR, 0, .125, -.085).bloque(.05, .075, .01, K, .04, 0, .091).bloque(.045, .04, .01, AM, -.045, .045, .091).cil(.02, .024, .13, GO, .055, .13, -.04, { s: 8 }) }
+  return q.geo();
+})());
+
+/* ---------- Escena ---------- */
+const Mesa3D = (() => {
+  const R3 = {}, V = (x, y, z) => new T.Vector3(x, y, z);
+  let r, esc, cam, mat, sol, W = 1, H = 1, quieto = matchMedia('(prefers-reduced-motion:reduce)').matches, vel = 1, sombra = 9, lento = 0, pr = 1;
+  let topes, baldosas, banca, pupilas, lenguaTx, lengua, barra, haz, plaza = V(0, .13, 2.55), fichas = [], lotes = [], dadosM = [], toca = null, libre = { x: 0, y: 0, w: 1, h: 1 }, activo = 0, mirada = V(0, 0, 3);
+  const pasos = []; // animaciones en curso
+  const anima = (d, f, ease = x => x * x * (3 - 2 * x)) => new Promise(ok => { if (quieto) d = Math.min(d, .05); pasos.push({ t: 0, d: d / vel, f, ease, ok }) });
+  const centro = i => { const [x, y] = xy(i); return V(x - 4, 0, y - 6) };
+  const ALTO = .2;
+
+  function entorno() { // reflejos suaves para dados, oro y caja fuerte
+    const s = new T.Scene(), p = new T.PMREMGenerator(r), m = (c, i) => new T.MeshBasicMaterial({ color: lin(c).multiplyScalar(i), side: T.BackSide });
+    s.add(new T.Mesh(new T.SphereGeometry(20, 16, 12), m('#8a7a86', .8)));
+    [[0, 9, 0, 8, '#fff3dc', 5], [-9, 4, 4, 4, '#ffd9a8', 3], [9, 3, 5, 3, '#b8d0ff', 2.5]].forEach(([x, y, z, k, c, i]) => { const b = new T.Mesh(new T.SphereGeometry(k / 2, 10, 8), new T.MeshBasicMaterial({ color: lin(c).multiplyScalar(i) })); b.position.set(x, y, z); b.scale.y = .4; s.add(b) });
+    const t = p.fromScene(s, .035).texture; p.dispose(); return t;
+  }
+  function malla(geo, m = mat, da = true, recibe = true) { const o = new T.Mesh(geo, m); o.castShadow = da; o.receiveShadow = recibe; return o }
+  function lienzo(w, h, f) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 4; t.c = c; return t }
+
+  function mesa() { // tablones de nogal
+    const t = lienzo(1024, 1024, g => { for (let k = 0; k < 8; k++) { const y = k * 128, l = 25 + (k * 37 % 9); g.fillStyle = `hsl(${20 + k % 3 * 2} 42% ${l}%)`; g.fillRect(0, y, 1024, 128); for (let i = 0; i < 46; i++) { g.strokeStyle = `hsla(18 45% ${10 + (i * 7 % 26)}% / .22)`; g.lineWidth = 1 + i % 3; g.beginPath(); const y0 = y + (i * 29 % 128); g.moveTo(0, y0); for (let x = 0; x <= 1024; x += 64) g.lineTo(x, y0 + Math.sin(x / 163 + i + k) * 5); g.stroke() } g.fillStyle = '#0006'; g.fillRect(0, y, 1024, 3); g.fillRect((k * 333) % 1024, y, 3, 128) } });
+    t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(5, 5);
+    const m = new T.Mesh(new T.PlaneGeometry(64, 64), new T.MeshStandardMaterial({ map: t, roughness: .55, envMapIntensity: .35 })); m.rotation.x = -Math.PI / 2; m.position.y = -.42; m.receiveShadow = true; esc.add(m);
+  }
+  function rotulo(g, i, x, y) { // cara de cada casilla en el atlas
+    const c = CAS[i], S = 256, sur = c.t == 'sur', p = c.p !== undefined, f = p ? TINTE[PROD[c.p].g] : { mano: '#f2705f', letra: '#5670cf', asamblea: AM, banca: AM }[c.t] || '#f6cf7a';
+    g.save(); g.translate(x, y); g.fillStyle = f; g.fillRect(0, 0, S, S);
+    const d = g.createLinearGradient(0, 0, 0, S); d.addColorStop(0, '#ffffff38'); d.addColorStop(.6, '#ffffff00'); d.addColorStop(1, '#00000030'); g.fillStyle = d; g.fillRect(0, 0, S, S);
+    g.strokeStyle = p ? sur ? '#ffffff55' : '#e8f0ffcc' : '#ffffff77'; g.lineWidth = p && !sur ? 12 : 6; g.strokeRect(10, 10, S - 20, S - 20);
+    const osc = !p && !['mano', 'letra'].includes(c.t); g.fillStyle = osc ? K : '#fff'; g.textAlign = 'center'; g.shadowColor = osc ? '#0000' : '#0008'; g.shadowBlur = 6;
+    const pal = c.n.split(' '), l = p || pal.length < 2 ? [c.n] : pal.length == 2 ? pal : [pal.slice(0, 2).join(' '), pal.slice(2).join(' ')].filter(Boolean);
+    const esc1 = (s, max, y) => { let k = max; do g.font = `700 ${k}px "Asap Condensed",Asap,sans-serif`; while (g.measureText(s).width > S - 34 && --k > 20); g.fillText(s, S / 2, y) };
+    if (p) { esc1(c.n, 50, 194); g.fillStyle = '#ffe9a8'; esc1($m(PROD[c.p].v * (sur ? 1 : 2)), 46, 236) } else l.forEach((s, k) => esc1(s, 44, (l.length > 1 ? 192 : 216) + k * 42));
+    g.restore();
+  }
+  function tablero() {
+    const base = new Pz(); base.caja(9.7, .34, 13.7, '#3a1020', 0, -.42, 0, { r: .12 }).caja(9.3, .1, 13.3, '#5a1a2c', 0, -.12, 0, { r: .04 });
+    for (let i = 0; i < 40; i++) { const c = CAS[i], p = centro(i); base.caja(.96, ALTO, .96, c.p !== undefined ? c.t == 'sur' ? '#ffe9d6' : '#dfe8ff' : '#fff6e0', p.x, 0, p.z, { r: .05 }); if (c.t != 'barrera') base.une(objeto(c.i), p.x, ALTO, p.z - .12, .92, .32 * Math.sign(-p.x || 1) * (Math.abs(p.x) > 3 ? 1 : .3)); else base.une(objeto('barrera'), p.x, ALTO, p.z - .14, 1) }
+    paisaje(base); baldosas = malla(base.geo()); esc.add(baldosas);
+    const pos = [], uv = [], nor = [], w = .45;
+    for (let i = 0; i < 40; i++) { const p = centro(i), a = i % 8 / 8, b = 1 - Math.floor(i / 8) / 5, u = [a + .001, a + .124], v = [b - .199, b - .001]; for (const [dx, dz, U, Q] of [[-w, -w, 0, 1], [-w, w, 0, 0], [w, w, 1, 0], [-w, -w, 0, 1], [w, w, 1, 0], [w, -w, 1, 1]]) { pos.push(p.x + dx, ALTO + .004, p.z + dz); uv.push(u[U], v[Q]); nor.push(0, 1, 0) } }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
+    const tx = lienzo(2048, 1280, () => { }), dib = () => { const c = tx.c.getContext('2d'); for (let i = 0; i < 40; i++) rotulo(c, i, i % 8 * 256, Math.floor(i / 8) * 256); tx.needsUpdate = true; sucio = 3 };
+    dib(); document.fonts?.load('700 40px "Asap Condensed"').then(dib, () => { });
+    topes = malla(g, new T.MeshStandardMaterial({ map: tx, roughness: .5, envMapIntensity: .4 }), false); esc.add(topes);
+    barra = malla(objeto('barra').geo()); const q = centro(20); barra.position.set(q.x - .34, ALTO + .27, q.z - .14); barra.rotation.z = 1.2; esc.add(barra);
+  }
+  function paisaje(q) {
+    // mar entre el Norte y el Sur
+    q.bloque(7.04, .06, 11.04, '#2496cf', 0, -.02, 0);
+    const costa = (a, b) => { const l = []; for (let k = 0; k <= 14; k++) { const x = -3.5 + k * .5; l.push([x, a - x / 7 + Math.sin(k * 1.7 + b) * .09]) } return l };
+    const n = costa(.36, 1).concat([[3.5, 5.5], [-3.5, 5.5]]), s = costa(-.36, 2).concat([[3.5, -5.5], [-3.5, -5.5]]);
+    // la y de la silueta pasa a ser -z del tablero
+    q.silueta('norte', n, .1, '#8f9cc9', 0, .025, 0, { rx: -Math.PI / 2 }); q.silueta('sur', s, .1, '#b8643a', 0, .025, 0, { rx: -Math.PI / 2 });
+    const y = .14;
+    // Norte: ciudad
+    q.bloque(6.5, .012, .3, '#5f6da6', 0, y, -1.15, { ry: -.14 }).bloque(.3, .012, 3.8, '#5f6da6', -2.05, y, -3.4).bloque(.3, .012, 3.8, '#5f6da6', 2.05, y, -3.4);
+    [[-2.95, -4.9, .62, 1.9, '#4157b8'], [-2.9, -3.9, .55, 1.35, '#dfe6fb'], [-2.95, -2.95, .6, 1.7, '#6f86d8'], [-2.9, -2, .55, .95, '#f0b6a8'], [2.95, -4.9, .62, 1.6, '#dfe6fb'], [2.9, -3.9, .55, 2.05, '#4157b8'], [2.95, -2.95, .6, 1.15, '#ffd98a'], [2.9, -1.9, .52, 1.45, '#6f86d8'], [-1.25, -5.05, .6, 1.25, '#6f86d8'], [0, -5.1, .7, 1.75, '#4157b8'], [1.25, -5.05, .6, 1.05, '#dfe6fb']].forEach(([x, z, w, h0, c]) => { const h = h0 * (z < -4.5 ? .36 : .56); q.caja(w, h, w, c, x, y, z, { r: .02 }).bloque(w * .5, .08, w * .5, GR, x, y + h, z); for (let k = .1; k < h - .1; k += .15) q.bloque(w + .012, .07, w * .76, c == '#4157b8' || c == '#6f86d8' ? '#ffe39a' : '#5b78c9', x, y + k, z).bloque(w * .76, .07, w + .012, c == '#4157b8' || c == '#6f86d8' ? '#ffe39a' : '#5b78c9', x, y + k, z) });
+    [[-1.5, -1.8], [1.5, -1.75], [-1.6, -4.3], [1.6, -4.3]].forEach(([x, z]) => q.cil(.03, .04, .2, MA, x, y, z, { s: 7 }).esf(.17, VE, x, y + .3, z, { s: 10 }));
+    // Sur: cordillera, campos, casas y palmeras
+    [[-2.7, 1.35, .75, 1.5], [-1.9, .95, .55, 1.05], [-3.05, 2.35, .5, .95], [-2.3, 2.05, .42, .7]].forEach(([x, z, w, h], i) => q.cono(w, h, i % 2 ? '#8d4a63' : '#7a3b57', x, y, z, { s: 7, ry: i }).cono(w * .4, h * .4, '#ffffff', x, y + h * .605, z, { s: 7, ry: i }));
+    for (let k = 0; k < 6; k++) q.caja(1.35, .07, .13, k % 2 ? VE : '#86bf4a', -2.5, y, 3.5 + k * .3, { r: .03 });
+    [[2.45, 4.3, RO], [2.95, 4.8, AM], [2.05, 4.95, CR], [2.9, 3.7, '#3fb4a8'], [.2, 5, '#ec7fa8'], [-.7, 5.05, AM]].forEach(([x, z, c], i) => q.caja(.36, .26, .3, c, x, y, z, { r: .015, ry: i * .3 }).silueta('tejado', [[-.22, 0], [.22, 0], [0, .19]], .32, ['#8f2f3a', '#7a3b57', '#a8402c'][i % 3], x + Math.sin(i * .3) * -.17, y + .265, z + Math.cos(i * .3) * -.17, { ry: i * .3 }).bloque(.08, .13, .02, K, x + Math.sin(i * .3) * .15, y, z + Math.cos(i * .3) * .15, { ry: i * .3 }));
+    [[2.7, 1.8], [3.05, 2.5], [2.35, 2.95], [1.9, 1.15], [-1.5, 5], [1.3, 4.75]].forEach(([x, z], i) => { const t = .12 * (i % 2 ? 1 : -1); q.cil(.03, .055, .62, '#a9713f', x, y, z, { rz: t, s: 8 }); for (let k = 0; k < 6; k++) { const a = k / 6 * TAU + i; q.esf(.27, k % 2 ? VE : '#56b04f', x - t * .31 + Math.cos(a) * .17, y + .6, z + Math.sin(a) * .17, { sx: 1, sy: .13, sz: .3, ry: -a, rz: -.35, or: 'YXZ', s: 8 }) } q.esf(.045, MA, x - t * .3, y + .57, z + .05, { s: 7 }) });
+    [[-2.3, 4.25, 1.05, .95], [2.4, 2.3, 1, 1.1], [2.35, 4.5, .95, .75], [-1.2, 1.2, .5, .4], [.1, 4.85, .9, .45]].forEach(([x, z, a, b]) => q.cil(1, 1, .012, '#8a9a45', x, y - .004, z, { sx: a, sz: b, s: 26 }));
+    // plaza donde ruedan los dados
+    q.cil(1.5, 1.56, .03, '#f0c08a', 0, .125, 2.55, { s: 40 }).toro(1.42, .022, '#c9622b', 0, .16, 2.55, { rx: Math.PI / 2 }).cil(.5, .5, .012, '#e3a565', 0, .152, 2.55, { s: 30 });
+    // barquito
+    q.caja(.42, .1, .18, RO, .9, .03, .13, { ry: -.14 }).caja(.1, .09, .1, AM, .8, .12, .12, { ry: -.14 }).caja(.1, .09, .1, AZ, .92, .12, .13, { ry: -.14 }).caja(.07, .16, .12, '#ffffff', 1.05, .12, .15, { ry: -.14 });
+    // sobre la mesa: billetes y oro
+    for (let k = 0; k < 7; k++) q.bloque(1.3, .05, .7, ['#7fbf8a', '#8fb7e8', '#f0a08a'][k % 3], -5.9 + (k % 2) * .05, -.42 + k * .05, 1.5, { ry: .12 * Math.sin(k * 2) });
+    for (let k = 0; k < 6; k++) lingote(q, AM, 5.9 + (k % 3 - 1) * .75, -.42 + (k > 2 ? .26 : 0), -1.5 + (k > 2 ? .1 : 0), .05, 2.4);
+  }
+  function cajaFuerte() {
+    banca = new T.Group(); const q = new Pz();
+    q.caja(.5, .22, .7, NO, -.72, 0, 0).caja(.5, .22, .7, NO, .72, 0, 0).caja(2.5, 1.85, 1.25, '#2b3da0', 0, .16, 0, { r: .17 }).caja(2.2, 1.56, .12, '#3d54c6', 0, .3, .6, { r: .06 }).caja(2.04, 1.4, .1, '#2b3da0', 0, .38, .64, { r: .05 });
+    [[-.97, .47], [.97, .47], [-.97, 1.68], [.97, 1.68]].forEach(([x, y]) => q.esf(.05, '#9fb0f5', x, y, .68, { s: 9 }));
+    [-1, 1].forEach(s => { q.toro(.34, .085, NO, s * 1.28, 1, .1, { rz: s > 0 ? -Math.PI / 2 : Math.PI / 2, arco: Math.PI }).esf(.15, AM, s * 1.3, .62, .14); q.disco(.35, .14, AO, s * .5, 1.34, .69).disco(.33, .16, AM, s * .5, 1.34, .69); for (let k = 0; k < 12; k++) q.bloque(.022, .06, .02, '#7a4a00', s * .5 + Math.sin(k / 12 * TAU) * .28, 1.31 + Math.cos(k / 12 * TAU) * .28, .775, { rz: -k / 12 * TAU }); q.disco(.215, .18, '#ffffff', s * .5, 1.34, .7); q.caja(.62, .11, .14, '#160410', s * .47, 1.68, .76, { rz: s * .3 }) });
+    const boca = (a, b) => () => { const s = new T.Shape(); s.moveTo(-a, 0); s.lineTo(a, 0); s.bezierCurveTo(a, -b * 1.3, -a, -b * 1.3, -a, 0); return s };
+    q.silueta('labio', boca(.86, .62), .05, '#8fa3ee', 0, .98, .68).silueta('boca', boca(.78, .54), .03, '#1a0208', 0, .955, .725); [-.62, -.37, 0, .37, .62].forEach((x, i) => q.caja(i == 2 ? .36 : .19, i % 2 ? .19 : .15, .07, '#ffffff', x, .955 - (i % 2 ? .19 : .15), .765, { r: .03 }));
+    q.cil(.98, .98, .08, '#210610', 0, 2, 0, { sz: .72 }).cil(.6, .55, .72, '#210610', .04, 2.06, 0, { sz: .85, rz: -.05 }).cil(.575, .565, .16, RO, .02, 2.09, 0, { sz: .87, rz: -.05 }); // galera
+    banca.add(malla(q.geo())); pupilas = new T.Group(); [-1, 1].forEach(s => { const p = malla(new Pz().disco(.105, .06, '#160410').esf(.035, '#ffffff', .035, .04, .035, { s: 8 }).geo(), mat, false); p.position.set(s * .5, 1.34, .79); pupilas.add(p) }); banca.add(pupilas);
+    lenguaTx = lienzo(128, 192, () => { }); const g = new T.PlaneGeometry(.5, .8, 1, 10); g.translate(0, -.4, 0); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = -p.getY(i) / .8; p.setZ(i, Math.sin(t * 2.2) * .26); p.setY(i, -t * .72) } g.computeVertexNormals();
+    lengua = malla(g, new T.MeshStandardMaterial({ map: lenguaTx, side: T.DoubleSide, roughness: .8 })); lengua.position.set(0, .78, .76); banca.add(lengua); banca.position.set(0, .14, -3.25); esc.add(banca);
+  }
+  function tasa(n) { if (lenguaTx.n == n) return; lenguaTx.n = n; const g = lenguaTx.c.getContext('2d'); g.fillStyle = '#fffaf3'; g.fillRect(0, 0, 128, 192); g.fillStyle = '#0002'; g.fillRect(0, 0, 128, 22); g.textAlign = 'center'; g.fillStyle = '#6f4049'; g.font = '600 30px Asap,sans-serif'; g.fillText('interés', 64, 82); g.fillStyle = '#b0161b'; g.font = '700 56px Asap,sans-serif'; g.fillText(n + '%', 64, 142); lenguaTx.needsUpdate = true; sucio = 2 }
+
+  /* dados */
+  const PUNTOS = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0]], 6: [[-1, -1], [-1, 0], [-1, 1], [1, -1], [1, 0], [1, 1]] };
+  const LADO = { 1: [0, 1, 0], 6: [0, -1, 0], 2: [0, 0, 1], 5: [0, 0, -1], 3: [1, 0, 0], 4: [-1, 0, 0] };
+  function unDado() {
+    const q = new Pz(), L = .62; q.caja(L, L, L, '#fffaf2', 0, -L / 2, 0, { r: .09 });
+    for (const n in LADO) { const d = V(...LADO[n]), Q = new T.Quaternion().setFromUnitVectors(V(0, 1, 0), d), e = new T.Euler().setFromQuaternion(Q); for (const [a, b] of PUNTOS[n]) { const p = V(a * .16, L / 2 + .002, b * .16).applyQuaternion(Q); q.pon(molde('punto', () => new T.CylinderGeometry(1, 1, 1, 14)), n == 1 ? RO : K, p.x, p.y, p.z, { rx: e.x, ry: e.y, rz: e.z, sx: n == 1 ? .085 : .06, sy: .008, sz: n == 1 ? .085 : .06 }) } }
+    return q.geo();
+  }
+  let geoDado; const cara1 = n => new T.Quaternion().setFromUnitVectors(V(...LADO[n]).normalize(), V(0, 1, 0));
+  async function tira(ds) {
+    geoDado = geoDado || unDado(); while (dadosM.length < ds.length) { const d = malla(geoDado); d.visible = false; esc.add(d); dadosM.push(d) }
+    dadosM.forEach((d, i) => d.visible = i < ds.length); const lug = { 2: [[-.5, .1], [.5, -.1]], 3: [[-.65, .3], [.6, .25], [0, -.5]], 4: [[-.6, .5], [.6, .45], [-.5, -.5], [.55, -.55]] }[ds.length] || [[0, 0]];
+    await Promise.all(ds.map((n, i) => { const d = dadosM[i], [lx, lz] = lug[i], fin1 = new T.Quaternion().setFromAxisAngle(V(0, 1, 0), (Math.random() - .5) * 1.2).multiply(cara1(n)), eje = V(Math.random() - .5, Math.random() * .4, 1).normalize(), giro = 11 + Math.random() * 5, a = V(3.2 + i * .4, 0, plaza.z + 2.6 - i * .7), b = V(lx, 0, plaza.z + lz), q = new T.Quaternion(); d.scale.setScalar(1);
+      return anima(1.05 + i * .09, t => { const e = 1 - (1 - t) ** 2.4, bote = t < .45 ? 2.6 * (1 - (t / .45) ** 2) : t < .75 ? .75 * (1 - ((t - .6) / .15) ** 2) : t < .93 ? .2 * (1 - ((t - .84) / .09) ** 2) : 0; d.position.set(a.x + (b.x - a.x) * e, .165 + .31 + Math.max(0, bote), a.z + (b.z - a.z) * e); d.quaternion.copy(q.setFromAxisAngle(eje, giro * (1 - e) ** 1.3)).multiply(fin1) }, x => x) }));
+  }
+  const guarda = () => dadosM.forEach(d => { if (d.visible) anima(.25, t => { d.scale.setScalar(1 - t * .999); if (t == 1) d.visible = false }) });
+
+  /* fichas */
+  function sitio(G, k) { const p = G.j[k], j = G.j.filter(q => q.pos == p.pos && !q.out), m = j.length, s = j.indexOf(p), c = centro(p.pos), n = Math.min(3, m); return V(c.x + (m == 1 ? 0 : (s % 3 - (n - 1) / 2) * .3), ALTO, c.z + (m > 3 ? s < 3 ? .02 : .3 : .2)) }
+  function partida(G) {
+    fichas.forEach(f => esc.remove(f)); fichas = G.j.map((p, k) => { const f = malla(bicho(p.a).geo()); f.position.copy(sitio(G, k)); esc.add(f); return f });
+    lotes.forEach(l => esc.remove(l)); lotes = CAS.map((c, i) => { const g = new T.Group(); g.position.copy(centro(i)); g.position.y = ALTO; g.f = ''; esc.add(g); return g }); dadosM.forEach(d => d.visible = false); sucio = 3; lotesDe(G, true)
+  }
+  function lotesDe(G, seco) {
+    CAS.forEach((c, i) => {
+      if (c.p === undefined) return; const o = G.own[c.p], n = c.t == 'sur' ? G.nat[c.p] : G.mul[c.p], a = o === null ? -1 : G.j[G.eq[o].m[0]].a, l = lotes[i], f = o === null || c.t == 'norte' && !n ? '' : a + ':' + n; if (l.f == f) return;
+      const antes = l.f.split(':'), viejo = antes[0] == a ? +antes[1] : 0; l.f = f; while (l.children.length) l.remove(l.children[0]);
+      if (f) { const b = malla(new Pz().cil(.012, .012, .5, '#ffffff', 0, 0, 0, { s: 6 }).bloque(.17, .11, .012, FON[a], .09, .37, 0).esf(.02, AM, 0, .51, 0, { s: 6 }).geo()); b.position.set(-.42, 0, -.42); l.add(b); for (let k = 0; k < n; k++) { const e = malla(edificio(a, c.t == 'norte')); e.position.set(-.27 + k * .27, 0, -.4 + (c.t == 'norte' ? .02 : 0)); l.add(e); if (!seco && k >= viejo) { e.scale.setScalar(.01); anima(.55, t => { e.scale.setScalar(Math.max(.01, t < .6 ? t / .6 * 1.25 : 1.25 - (t - .6) / .4 * .25)) }) } } }
+      sucio = 3;
+    });
+  }
+  let barrAntes = false;
+  function estado(G) { // pone todo como dice la partida
+    activo = G.t; lotesDe(G); tasa(G.j[G.t].tasa);
+    G.j.forEach((p, k) => { const f = fichas[k]; if (!f) return; f.visible = !p.out; const s = sitio(G, k); if (!f.va && f.position.distanceTo(s) > .02) { const a = f.position.clone(); f.va = true; anima(.4, t => { f.position.lerpVectors(a, s, t); f.position.y = s.y + Math.sin(t * Math.PI) * (a.distanceTo(s) > 1.5 ? 1.2 : .1) }).then(() => f.va = false) } });
+    if (G.barr != barrAntes) { barrAntes = G.barr; const a = barra.rotation.z, b = G.barr ? 0 : 1.2; anima(.7, t => barra.rotation.z = a + (b - a) * t) }
+  }
+  async function salta(G, k) { const f = fichas[k], a = f.position.clone(), b = sitio(G, k); f.va = true; await anima(.2, t => { f.position.lerpVectors(a, b, t); f.position.y = ALTO + Math.sin(t * Math.PI) * .5; f.rotation.z = Math.sin(t * Math.PI * 2) * .08; f.scale.set(1, 1 + Math.sin(t * Math.PI) * .1, 1) }, x => x); f.va = false }
+
+  /* monedas que vuelan de un lugar a otro; null es la Banca */
+  let geoMon; const lugar = k => k === null ? V(0, 1, -2.3) : fichas[k].position.clone().add(V(0, .7, 0));
+  function monedas(de, a, n) {
+    geoMon = geoMon || new Pz().cil(.13, .13, .04, AM, 0, 0, 0, { s: 16 }).cil(.095, .095, .048, AO, 0, -.004, 0, { s: 16 }).geo(); const A = lugar(de), B = lugar(a);
+    if (a === null) { const s = banca.scale; setTimeout(() => anima(.5, t => { s.y = 1 + Math.sin(t * Math.PI * 3) * .07 * (1 - t); lengua.scale.y = .3 + .7 * t }), 420 / vel) }
+    for (let i = 0; i < n; i++) { const m = malla(geoMon, mat, false); m.visible = false; esc.add(m); const d = i * .07; anima(.62 + d, t0 => { const t = Math.max(0, (t0 * (.62 + d) - d) / .62); m.visible = t > 0; m.position.lerpVectors(A, B, t); m.position.y += Math.sin(t * Math.PI) * 1.7; m.rotation.set(t * 9 + i, t * 5, i); if (t0 == 1) esc.remove(m) }, x => x) }
+  }
+  function marca(i) { haz.visible = i !== null; if (i !== null) { haz.position.copy(centro(i)); haz.position.y = ALTO } sucio = 2 }
+
+  /* ---------- Cámara ---------- */
+  const C = { t: V(0, 0, 0), d: 30, az: 0, el: 1 }, meta = { t: V(0, 0, 0), d: 30, az: 0, el: 1 }; let modo = 'portada', modoK = null, dz = 1, daz = 0, del = 0, corte = true;
+  const mitad = () => Math.tan(cam.fov * Math.PI / 360);
+  function coloca(c) { cam.position.set(c.t.x + Math.sin(c.az) * Math.cos(c.el) * c.d, c.t.y + Math.sin(c.el) * c.d, c.t.z + Math.cos(c.az) * Math.cos(c.el) * c.d); cam.lookAt(c.t); cam.updateMatrixWorld() }
+  const ancho = w => w / (2 * mitad() * cam.aspect * (libre.w / W)), alto = h => h / (2 * mitad() * (libre.h / H));
+  function encuadra() { // distancia mínima para que entre todo el tablero en el hueco libre
+    let a = 6, b = 90; const pt = []; for (const x of [-4.85, 4.85]) for (const z of [-6.85, 6.85]) for (const y of [-.3, .75]) pt.push(V(x, y, z)); const p = V(0, 0, 0), v = cam.view; cam.clearViewOffset(); const lx = libre.w / W * .97, ly = libre.h / H * .97, z = { ...meta };
+    for (let k = 0; k < 18; k++) { z.d = (a + b) / 2; coloca(z); let ok = true, mi = 9, ma = -9; for (const q of pt) { p.copy(q).project(cam); if (Math.abs(p.x) > lx) ok = false; mi = Math.min(mi, p.y); ma = Math.max(ma, p.y) } if (ma - mi > 2 * ly) ok = false; else meta.t.z = z.t.z; if (ok) b = z.d; else a = z.d }
+    z.d = b; coloca(z); let mi = 9, ma = -9; for (const q of pt) { p.copy(q).project(cam); mi = Math.min(mi, p.y); ma = Math.max(ma, p.y) } meta.dy = (mi + ma) / 2; ajusta(); return b;
+  }
+  function ajusta() { const y = H / 2 - (libre.y + libre.h / 2), x = W / 2 - (libre.x + libre.w / 2); cam.setViewOffset(W, H, Math.round(x), Math.round(y - (C.dy || 0) * H / 2), W, H) }
+  function apunta() {
+    meta.dy = 0; const f = fichas[modoK ?? activo];
+    if (modo == 'portada') { meta.t.set(0, 1.25, -3.1); meta.el = .2; meta.az = quieto ? .2 : Math.sin(reloj * .25) * .45; meta.d = Math.max(ancho(4.3), alto(3.7)) }
+    else if (modo == 'dados') { meta.t.set(0, .3, plaza.z); meta.el = 1; meta.az = 0; meta.d = Math.max(ancho(3.9), alto(3.4)) }
+    else if (modo == 'banca') { meta.t.set(0, 1.3, -3); meta.el = .36; meta.az = 0; meta.d = Math.max(ancho(4.2), alto(3.9)) }
+    else if (modo == 'ficha' && f) { meta.t.set(Math.max(-3.2, Math.min(3.2, f.position.x * .86)), .3, f.position.z - .15); meta.el = .82; meta.az = -f.position.x * .035; meta.d = Math.max(ancho(4.3), alto(3.3)) }
+    else { meta.t.set(0, 0, 0); meta.az = 0; meta.el = W > H ? .95 : 1.08; meta.el = Math.max(.35, Math.min(1.5, meta.el + del)); meta.az = daz; meta.d = encuadra() * dz; return }
+    meta.el = Math.max(.12, Math.min(1.5, meta.el + del)); meta.az += daz; meta.d *= dz;
+  }
+  function camara(m, k = null, seco) { if (m != modo || k !== modoK) { dz = 1; daz = del = 0 } modo = m; modoK = k; if (seco) corte = true; sucio = 2 }
+
+  /* ---------- Bucle ---------- */
+  let reloj = 0, antes = 0, sucio = 3, cuenta1 = 0, suma = 0;
+  function mueve(dt) {
+    reloj += dt; let vivo = pasos.length > 0;
+    for (let i = pasos.length - 1; i >= 0; i--) { const p = pasos[i]; p.t = Math.min(p.d, p.t + dt); p.f(p.t >= p.d ? 1 : p.ease(p.t / p.d)); if (p.t >= p.d) { pasos.splice(i, 1); p.ok() } }
+    apunta(); const k = corte || quieto ? 1 : 1 - Math.exp(-dt * 4.2); corte = false; let dif = 0;
+    dif += C.t.distanceTo(meta.t); C.t.lerp(meta.t, k); for (const q of ['d', 'az', 'el']) { dif += Math.abs(meta[q] - C[q]); C[q] += (meta[q] - C[q]) * k } C.dy = (C.dy || 0) + (meta.dy - (C.dy || 0)) * k; for (const q of ['x', 'y', 'w', 'h']) { vl[q] += (libre[q] - vl[q]) * k }
+    const L = libre; libre = vl; ajusta(); libre = L; coloca(C); if (dif > .003) vivo = true;
+    const f = fichas[activo]; if (f && f.visible) mirada.lerp(f.position, .08); const dx = Math.max(-1, Math.min(1, (modo == 'portada' ? Math.sin(reloj * .7) * 3 : mirada.x) / 4)), dy = Math.max(-1, Math.min(1, modo == 'portada' ? 0 : -(mirada.z + 1) / 7)); pupilas.children.forEach((p, i) => { p.position.x = (i ? .5 : -.5) + dx * .085; p.position.y = 1.34 + dy * .08 });
+    if (!quieto) { const h = Math.abs(Math.sin(reloj * 2.6)); if (f && !f.va && modo != 'portada') { f.scale.y = 1 + h * .035; f.rotation.y = Math.sin(reloj * 1.3) * .18 } if (haz.visible) haz.scale.set(1, .8 + h * .4, 1) }
+    if (vivo) { r.shadowMap.needsUpdate = true } return vivo || sucio-- > 0;
+  }
+  const vl = { x: 0, y: 0, w: 1, h: 1 };
+  function cuadro(t) {
+    requestAnimationFrame(cuadro); const dt = Math.min(.05, (t - antes) / 1000 || .016); if (!R3.libre30 && pasos.length == 0 && t - antes < 30) return; antes = t; if (document.hidden || !W) return;
+    mueve(dt); r.render(esc, cam);
+    if (pasos.length) { suma += dt; if (++cuenta1 == 50) { if (suma / 50 > .034 && lento < 2) { lento++; pr = lento == 1 ? Math.min(pr, 1.3) : 1; r.setPixelRatio(pr); if (lento == 2) { r.shadowMap.type = T.BasicShadowMap } mide() } cuenta1 = suma = 0 } }
+  }
+  function mide() { const c = r.domElement, w = c.clientWidth, h = c.clientHeight; if (!w || !h) return; W = w; H = h; r.setSize(w, h, false); cam.aspect = w / h; const m = Math.tan(14.5 * Math.PI / 180); cam.fov = 2 * Math.atan(w < h ? Math.min(.56, m / cam.aspect) : m) * 180 / Math.PI; cam.updateProjectionMatrix(); sucio = 3 }
+  function hueco(x, y, w, h) { libre = { x, y, w: Math.max(80, w), h: Math.max(120, h) }; sucio = 3 }
+
+  /* ---------- Fotos de las piezas para tarjetas y jugadores ---------- */
+  let rf, ef, cf, mf; const fotos = {};
+  function foto(k) {
+    if (fotos[k]) return fotos[k];
+    if (!rf) { rf = new T.WebGLRenderer({ alpha: true, antialias: true }); rf.setSize(176, 176); rf.outputEncoding = T.sRGBEncoding; ef = new T.Scene(); ef.add(new T.HemisphereLight(0xffffff, 0xd9b8a8, .72)); const l = new T.DirectionalLight(0xfff2dd, .75); l.position.set(-2, 4, 4); ef.add(l); cf = new T.PerspectiveCamera(22, 1, .1, 30); mf = new T.MeshStandardMaterial({ vertexColors: true, roughness: .6 }) }
+    const q = k[0] == '@' ? bicho(+k.slice(1)) : k == 'barrera' ? new Pz().une(objeto(k)).une(objeto('barra'), -.34, .27, 0) : objeto(k), g = q.geo().clone(); let m;
+    if (k[0] == '@') { g.computeBoundingBox(); cf.position.set(.35, .85, 2.3); cf.lookAt(0, .63, 0); cf.fov = 18.5 } else { g.computeBoundingSphere(); const s = g.boundingSphere; cf.fov = 22; const d = s.radius / Math.sin(10.2 * Math.PI / 180); cf.position.set(s.center.x + d * .32, s.center.y + d * .42, s.center.z + d * .85); cf.lookAt(s.center) }
+    cf.updateProjectionMatrix(); m = new T.Mesh(g, mf); ef.add(m); rf.render(ef, cf); fotos[k] = rf.domElement.toDataURL(); ef.remove(m); g.dispose(); return fotos[k];
+  }
+
+  /* ---------- Dedos ---------- */
+  function dedos(c) {
+    const P = new Map(); let x0, y0, movio, sep;
+    c.addEventListener('pointerdown', e => { P.set(e.pointerId, e); c.setPointerCapture?.(e.pointerId); if (P.size == 1) { x0 = e.clientX; y0 = e.clientY; movio = false } else { movio = true; const [a, b] = [...P.values()]; sep = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) } });
+    c.addEventListener('pointermove', e => { const a = P.get(e.pointerId); if (!a) return; const dx = e.clientX - a.clientX, dy = e.clientY - a.clientY; P.set(e.pointerId, e); if (Math.hypot(e.clientX - x0, e.clientY - y0) > 8) movio = true; if (!movio) return; if (P.size == 1) { daz = Math.max(-1.1, Math.min(1.1, daz - dx * .006)); del = Math.max(-.8, Math.min(.5, del + dy * .005)) } else { const [p, q] = [...P.values()], s = Math.hypot(p.clientX - q.clientX, p.clientY - q.clientY); dz = Math.max(.35, Math.min(1.8, dz * sep / s)); sep = s } sucio = 2 });
+    const suelta = e => { if (!P.delete(e.pointerId) || movio || P.size || e.type == 'pointercancel') return; const b = c.getBoundingClientRect(), rc = new T.Raycaster(); rc.setFromCamera(new T.Vector2((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2), cam); const t = rc.intersectObject(topes)[0], k = rc.intersectObject(banca, true)[0]; toca?.(k && (!t || k.distance < t.distance) ? 39 : t ? Math.floor(t.faceIndex / 2) : null) };
+    c.addEventListener('pointerup', suelta); c.addEventListener('pointercancel', suelta); c.addEventListener('wheel', e => { e.preventDefault(); dz = Math.max(.35, Math.min(1.8, dz * (1 + e.deltaY * .001))); sucio = 2 }, { passive: false });
+  }
+  function inicia(c) {
+    r = new T.WebGLRenderer({ canvas: c, antialias: true, powerPreference: 'high-performance' }); pr = Math.min(devicePixelRatio || 1, 2); r.setPixelRatio(pr); r.outputEncoding = T.sRGBEncoding; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true;
+    esc = new T.Scene(); esc.background = new T.Color('#4a1a24'); esc.fog = new T.Fog(lin('#4a1a24'), 24, 62); cam = new T.PerspectiveCamera(40, 1, .5, 120); esc.environment = entorno(); mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .5, envMapIntensity: .42 });
+    esc.add(new T.HemisphereLight(lin('#fff1e0'), lin('#7a4a5a'), .4)); sol = new T.DirectionalLight(lin('#ffeed8'), .78); sol.position.set(-6, 13, 7); sol.castShadow = true; Object.assign(sol.shadow.camera, { left: -sombra, right: sombra, top: sombra, bottom: -sombra, near: 2, far: 34 }); sol.shadow.mapSize.set(2048, 2048); sol.shadow.bias = -.0006; sol.shadow.normalBias = .02; sol.shadow.radius = 3; esc.add(sol);
+    mesa(); tablero(); cajaFuerte(); tasa(10);
+    haz = new T.Group(); const a = new T.Mesh(new T.TorusGeometry(.52, .035, 8, 40), new T.MeshBasicMaterial({ color: lin(AM) })); a.rotation.x = Math.PI / 2; a.position.y = .03; const b = new T.Mesh(new T.CylinderGeometry(.46, .5, 1.5, 30, 1, true), new T.MeshBasicMaterial({ color: lin('#ffd76a'), transparent: true, opacity: .28, side: T.DoubleSide, depthWrite: false })); b.position.y = .75; haz.add(a, b); haz.visible = false; esc.add(haz);
+    dedos(c); mide(); hueco(0, 0, W, H); Object.assign(vl, libre); new ResizeObserver(() => { mide(); R3.alMedir?.() }).observe(c); requestAnimationFrame(cuadro);
+  }
+  return Object.assign(R3, { inicia, partida, estado, salta, tira, guarda, monedas, marca, camara, hueco, foto, alTocar: f => toca = f, veloz: v => vel = v, modo: () => modo, render: () => { r.shadowMap.needsUpdate = true; r.render(esc, cam) }, mueve, info: () => r.info.render });
+})();
+
+
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const PAIS=['Cobaltia','Palmarena','Altiplana','Marimbia','Coralia','Brumaya'],M=Mesa3D;self.mesa3d=M;
+const im=k=>k&&(OBJ[k]||/^@[0-5]$/.test(k))?`<img src="${M.foto(k)}" alt="">`:'',cara=(a,c='')=>`<span class="ca ${c}" style="background:${FON[a]}">${im('@'+a)}</span>`;
+
+/* ---------- Portada ---------- */
+let G=null,vida=0,guardado=null,sonido=true,rapido=false,fija=false,pausa=null,info=null,base=null,cajaAntes=null;
+const lee=k=>{try{return localStorage.getItem(k)}catch{return null}},pon=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}};
+const SEIS=[0,1,2,3,4,5],TIPO={p:'Persona',m:'Máquina',v:'Nadie'};let mesa={m:true,s:PAIS.map((n,i)=>[n,'pmmvvv'[i]])};
+try{const c=JSON.parse(lee('sinfondo-ns-mesa')||'null');if(c?.s?.length==6)mesa=c}catch{}
+/* ---------- Sala en línea ----------
+   El teléfono del anfitrión lleva la partida. Los demás reciben lo que va pasando, lo muestran y mandan sus decisiones.
+   La conexión es directa entre teléfonos (WebRTC con PeerJS). SF_PEER permite usar un servidor de encuentro propio. */
+const Sala = (() => {
+  const S = {}, PRE = 'sinfondo-ns-', LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', opc = self.SF_PEER || {};
+  const alAzar = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), x => LETRAS[x % LETRAS.length]).join('');
+  let tok = lee('sinfondo-ns-yo'); if (!tok) { tok = alAzar(20); pon('sinfondo-ns-yo', tok) }
+  let peer = null, sala = null, vista = null, con = new Map(), alHost = null, ultHost = 0, reloj = null, pend = null, nq = 0, corte = 0, intento = null;
+  S.anfitrion = false; S.vista = () => vista; S.activa = () => !!vista;
+  const nombre = s => String(s ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 11);
+
+  function cierra() { corte++; clearInterval(reloj); clearTimeout(intento); peer?.destroy(); peer = alHost = sala = vista = pend = null; con = new Map(); S.anfitrion = false }
+  S.sal = () => { if (alHost?.open) alHost.send({ t: 'chau' }); if (S.anfitrion) S.todos({ t: 'fuera' }); const p = peer; peer = null; setTimeout(() => p?.destroy(), 300); cierra(); pon('sinfondo-ns-sala', null); pon('sinfondo-ns-cod', null) };
+
+  /* ----- Anfitrión ----- */
+  const publica = t => ({ cod: sala.cod, mono: sala.mono, maq: sala.maq, jugando: sala.jugando, host: sala.sillas.findIndex(s => s?.tok == tok), mia: sala.sillas.findIndex(s => s?.tok == t), sillas: sala.sillas.map(s => s && { n: s.n, vivo: s.vivo }) });
+  S.avisa = () => { if (!sala) return; vista = publica(tok); for (const [t, x] of con) if (x.c.open) x.c.send({ t: 'sala', s: publica(t) }); S.guarda(); S.alCambiar?.() };
+  S.guarda = g => { if (!sala) return; if (g !== undefined) sala.G = g; pon('sinfondo-ns-sala', JSON.stringify(sala)) };
+  S.todos = m => { for (const x of con.values()) if (x.c.open) x.c.send(m) };
+  const silla = t => sala.sillas.find(s => s?.tok == t);
+  function sienta(t, n, a) {
+    const S6 = sala.sillas, vieja = S6.findIndex(s => s?.tok == t); let i = Number.isInteger(a) && a >= 0 && a < 6 ? a : -1;
+    if (sala.jugando) { // en plena partida solo se puede ocupar el lugar de alguien que se fue o de la máquina
+      if (vieja >= 0 || i < 0) return; const k = G?.j.findIndex(p => p.a == i) ?? -1; if (k < 0 || S6[i]?.vivo) return;
+      S6[i] = { tok: t, n: n || S6[i]?.n || PAIS[i], vivo: true }; G.j[k].cpu = false; G.j[k].n = S6[i].n; return true;
+    }
+    if (i < 0 || S6[i] && S6[i].tok != t) i = vieja >= 0 ? vieja : S6.findIndex(s => !s); if (i < 0) return;
+    const yo = vieja >= 0 ? S6[vieja] : { tok: t, vivo: true }; if (vieja >= 0) S6[vieja] = null; yo.n = n || yo.n || ''; yo.vivo = true; S6[i] = yo; return true;
+  }
+  function llega(c) {
+    let t = null;
+    c.on('data', m => {
+      if (!m || typeof m != 'object' || !sala) return;
+      if (m.t == 'hola') { t = String(m.tok).slice(0, 40); if (t.length < 10 || t == tok) return c.close(); const v = con.get(t); if (v && v.c != c) v.c.close(); con.set(t, { c, ult: Date.now() }); const s = silla(t); if (s) { s.vivo = true; s.faltó = false; if (nombre(m.n) && !sala.jugando) s.n = nombre(m.n) } else sienta(t, nombre(m.n)); S.avisa(); if (sala.jugando) S.pon(t); return }
+      const x = t && con.get(t); if (!x || x.c != c) return; x.ult = Date.now(); const s = silla(t); if (s && !s.vivo) { s.vivo = true; s.faltó = false; S.avisa() }
+      if (m.t == 'silla') { if (sienta(t, nombre(m.n) || s?.n, m.a)) { S.avisa(); if (sala.jugando) S.pon(t) } }
+      if (m.t == 'nombre' && s && !sala.jugando) { s.n = nombre(m.n); S.avisa() }
+      if (m.t == 'pon' && sala.jugando) S.pon(t);
+      if (m.t == 'r' && pend && m.id === pend.id && s && sala.sillas[pend.a] == s && valida(G, G.j[pend.k], pend.q, m.v)) { const p = pend; pend = null; p.ok(m.v) }
+      if (m.t == 'chau') { if (s) { if (sala.jugando) s.vivo = false, s.faltó = true; else sala.sillas[sala.sillas.indexOf(s)] = null } con.delete(t); S.avisa() }
+    });
+    c.on('close', () => { if (!sala || !t || con.get(t)?.c != c) return; con.delete(t); const s = silla(t); if (s) s.vivo = false; S.avisa() }); c.on('error', () => { });
+  }
+  S.pon = t => { const x = con.get(t); if (!x?.c.open || !G) return; x.c.send({ t: 'todo', G }); if (pend && sala.sillas[pend.a]?.tok == t) x.c.send({ t: 'pide', id: pend.id, k: pend.k, q: pend.q, G }) };
+  S.crea = (n, vieja) => new Promise((ok, mal) => {
+    cierra(); const yo = corte; S.anfitrion = true; let hecho = false, veces = 0; sala = vieja || { cod: alAzar(5), mono: true, maq: 1, jugando: false, sillas: [{ tok, n: nombre(n), vivo: true }, null, null, null, null, null], G: null };
+    sala.sillas.forEach(s => { if (s) s.vivo = s.tok == tok });
+    const abre = () => {
+      peer = new Peer(PRE + sala.cod, opc); const este = peer;
+      este.on('open', () => { if (yo != corte || hecho) return; hecho = true; S.avisa(); ok() }); este.on('connection', llega);
+      este.on('disconnected', () => { if (yo == corte && !este.destroyed) setTimeout(() => { if (yo == corte && este.disconnected && !este.destroyed) este.reconnect() }, 1500) });
+      este.on('error', e => {
+        if (yo != corte) return;
+        if (e.type == 'unavailable-id') { este.destroy(); if (!vieja) sala.cod = alAzar(5); if (++veces < 25) setTimeout(() => yo == corte && abre(), vieja ? 3000 : 100); else if (!hecho) mal(e); return }
+        if (!hecho && ['network', 'server-error', 'socket-error', 'socket-closed', 'browser-incompatible', 'ssl-unavailable'].includes(e.type)) { cierra(); mal(e) }
+      });
+    };
+    abre(); reloj = setInterval(() => { S.todos({ t: 'p' }); let c = false; for (const [t, x] of con) { const s = silla(t); if (s?.vivo && Date.now() - x.ult > 14000) { s.vivo = false; s.desde = Date.now(); c = true } } if (!sala.jugando) sala.sillas.forEach((s, i) => { if (s && !s.vivo && s.tok != tok) { s.desde = s.desde || Date.now(); if (Date.now() - s.desde > 30000) { sala.sillas[i] = null; c = true } } else if (s) s.desde = 0 }); if (c) S.avisa() }, 4000);
+  });
+  S.cambia = f => { f(sala); S.avisa() };
+  S.vivo = a => !!sala?.sillas[a]?.vivo;
+  S.falto = (a, v) => { const s = sala?.sillas[a]; if (s && v !== undefined) s.faltó = v; return s?.faltó };
+  S.pregunta = (p, q, ok) => { const id = ++nq, a = p.a; pend = { id, k: p.k, a, q, ok }; con.get(sala.sillas[a]?.tok)?.c.send({ t: 'pide', id, k: p.k, q, G }); return () => { if (pend?.id == id) { pend = null; con.get(sala?.sillas[a]?.tok)?.c.send({ t: 'listo', id }) } } };
+
+  /* ----- Invitado ----- */
+  S.entra = (cod, n) => new Promise((ok, mal) => {
+    cierra(); const yo = corte; cod = String(cod).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5); let hecho = false; const t0 = Date.now(); pon('sinfondo-ns-cod', cod);
+    const otra = (ms = 2500) => { if (yo != corte) return; clearTimeout(intento); S.alCaer?.(true); intento = setTimeout(conecta, ms) };
+    const falla = e => { if (yo != corte) return; if (hecho) return otra(); if (e == 'peer-unavailable' || Date.now() - t0 > 20000) { cierra(); mal(e) } else otra(1200) };
+    function conecta() {
+      if (yo != corte) return; if (!peer || peer.destroyed) { peer = new Peer(opc); const este = peer; este.on('open', conecta); este.on('error', e => { if (yo == corte) { if (!['peer-unavailable', 'webrtc'].includes(e.type)) este.destroy(); falla(e.type) } }); return } if (peer.disconnected) { peer.reconnect(); return otra(1500) }
+      const viejo = alHost; alHost = null; viejo?.close(); const c = peer.connect(PRE + cod, { reliable: true, serialization: 'json' }); alHost = c; ultHost = Date.now(); const lim = setTimeout(() => { if (alHost == c && !c.open) { alHost = null; c.close(); falla('tiempo') } }, 9000);
+      c.on('open', () => { clearTimeout(lim); if (alHost != c) return; ultHost = Date.now(); c.send({ t: 'hola', tok, n: nombre(n()) }) });
+      c.on('data', m => { if (alHost != c || !m || typeof m != 'object') return; ultHost = Date.now(); if (m.t == 'p') return c.send({ t: 'p' }); if (m.t == 'sala') { vista = m.s; if (!hecho) { hecho = true; ok() } S.alCaer?.(false); S.alCambiar?.(); return } if (m.t == 'fuera') { cierra(); pon('sinfondo-ns-cod', null); S.alCerrar?.(); return } S.alLlegar?.(m) });
+      c.on('close', () => { if (alHost == c) { alHost = null; falla('cerrada') } }); c.on('error', () => { });
+    }
+    conecta(); reloj = setInterval(() => { if (hecho && alHost && Date.now() - ultHost > 14000) { const c = alHost; alHost = null; c.close(); otra(300) } }, 3000);
+  });
+  S.dice = m => { if (alHost?.open) alHost.send(m) };
+  S.mia = a => { const s = vista; return !!s && s.mia === a };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && vista && !S.anfitrion) { if (alHost?.open) S.dice({ t: 'pon' }); ultHost = Math.max(ultHost, Date.now() - 9000) } });
+  return S;
+})();
+
+/* Lo que llega de otro teléfono no se da por bueno: se revisa contra la pregunta */
+function valida(G, p, q, v) {
+  const ent = (x, a, b, paso = 1) => Number.isInteger(x) && x >= a && x <= b && x % paso == 0, equipoVivo = e => ent(e, 0, G.eq.length - 1) && e != p.e && G.eq[e].m.length > 0 && socios(G, e).some(x => !x.out);
+  if (q.k == 'previa') return v == 'tirar' || v == 'invertir' && q.inv || v == 'barrera' && q.barr || v == 'prestamo' && q.cupo > 0;
+  if (q.k == 'invertir') return v === null || !!v && q.o.some(o => o.i === v.i && o.w === v.w);
+  if (q.max !== undefined) return ent(v, 0, q.max, q.paso);
+  if (q.lista) return q.lista.some(o => String(o.id) === String(v));
+  if (q.k == 'asamblea') {
+    if (v === null) return true; if (typeof v != 'object') return false; const caja = eq(G, p).cash;
+    if (v.id == 'une') return q.une.includes(v.e); if (v.id == 'compra') return ent(v.i, 0, 11) && G.own[v.i] !== null && G.own[v.i] != p.e && ent(v.x, 50, caja, 50);
+    if (v.id == 'vende') return ent(v.i, 0, 11) && G.own[v.i] === p.e && equipoVivo(v.e) && ent(v.x, 50, G.eq[v.e].cash, 50); return v.id == 'regala' && equipoVivo(v.e) && ent(v.x, 50, caja, 50);
+  }
+  return !!q.ops?.some(o => o.id === v && !o.no);
+}
+/* y la partida que manda el anfitrión se limpia antes de dibujarla */
+function sana(g) {
+  const n = x => Math.round(+x) || 0, e = x => x === null ? null : Math.max(0, Math.min(5, n(x)));
+  g.j = g.j.slice(0, 6).map((p, k) => ({ ...p, k, n: String(p.n).slice(0, 14), a: Math.max(0, Math.min(5, n(p.a))), e: e(p.e), deuda: n(p.deuda), niv: n(p.niv), pos: Math.max(0, Math.min(39, n(p.pos))), tasa: n(p.tasa), salta: n(p.salta), cpu: !!p.cpu, out: !!p.out }));
+  g.eq = g.eq.slice(0, 6).map(E => ({ m: E.m.map(n).filter(k => g.j[k]), cash: n(E.cash), oro: n(E.oro), cerr: E.cerr === null ? null : n(E.cerr) })); g.own = g.own.slice(0, 12).map(e); g.nat = g.nat.map(x => Math.min(3, n(x))); g.mul = g.mul.map(x => Math.min(3, n(x)));
+  g.t = Math.max(0, Math.min(g.j.length - 1, n(g.t))); g.ronda = n(g.ronda); g.log = (g.log || []).slice(-10).map(x => String(x).slice(0, 200)); return g;
+}
+
+const enlinea=()=>Sala.activa(),mio=p=>enlinea()?!p.cpu&&Sala.mia(p.a):!p.cpu;
+function asientos(){$('asientos').innerHTML=mesa.s.map(([n,t],i)=>`<button class="as ${t}" id="t${i}" data-i="${i}" aria-label="${esc(n)}: ${TIPO[t]}. Toca para cambiar">${cara(i)}<b>${esc(n)}</b><span>${TIPO[t]}</span></button>`).join('');
+  const n=mesa.s.filter(x=>x[1]!='v').length;$('empezar').disabled=n<3;$('empezar').textContent=n<3?'Sienta al menos a tres':'Empezar';$('mono').textContent='Monopolios: '+(mesa.m?'sí':'no');$('mono').setAttribute('aria-pressed',mesa.m)}
+$('asientos').onclick=e=>{const b=e.target.closest('.as');if(!b)return;const x=mesa.s[b.dataset.i];x[1]={p:'m',m:'v',v:'p'}[x[1]];asientos();$('t'+b.dataset.i).focus({preventScroll:true})};
+document.querySelectorAll('#panel .atras:not(#salir)').forEach(b=>b.onclick=()=>ve('inicio'));$('local').onclick=()=>ve('local');
+/* ---------- Pantallas de la sala ---------- */
+let cola = [], ocupado = false, preguntaDe = null, cerrojo = null;
+const miNombre = () => (viendo == 'unir' ? $('unom') : $('snom')).value.trim() || lee('sinfondo-ns-nombre') || '';
+async function vela() { try { if (enlinea() && navigator.wakeLock && !document.hidden) cerrojo = await navigator.wakeLock.request('screen') } catch { } }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && G) vela() });
+const avisa1 = t => { $('aviso1').hidden = !t; $('aviso1').textContent = t || '' };
+const enlace = () => location.href.split('#')[0] + '#sala-' + Sala.vista().cod;
+async function comparte() { const u = enlace(); try { if (navigator.share) return await navigator.share({ title: 'Sin Fondo: Norte y Sur', text: `Entra a mi sala ${Sala.vista().cod} y juguemos.`, url: u }) } catch (e) { if (e.name == 'AbortError') return } try { await navigator.clipboard.writeText(u); avisa1('Enlace copiado') } catch { avisa1(u) } setTimeout(() => avisa1(''), 3500) }
+$('compartir').onclick = comparte;
+async function abreSala(vieja) {
+  if (vieja) $('snom').value = lee('sinfondo-ns-nombre') || ''; $('crear').disabled = $('volver').disabled = true; avisa1('Abriendo la sala…');
+  try { await Sala.crea(lee('sinfondo-ns-nombre') || '', vieja); avisa1(''); if (vieja?.jugando && vieja.G && !vieja.G.fin) arranca(vieja.G); else { if (vieja) Sala.cambia(s => { s.jugando = false; s.G = null }); portada() } } catch (e) { avisa1('No se pudo abrir la sala. Revisa tu conexión e intenta otra vez.'); setTimeout(() => avisa1(''), 5000) }
+  $('crear').disabled = $('volver').disabled = false;
+}
+$('crear').onclick = () => abreSala();
+async function une1(cod) {
+  $('uerr').hidden = true; $('entrar').disabled = $('volver').disabled = true; avisa1('Entrando a la sala…'); const n = miNombre(); if (n) pon('sinfondo-ns-nombre', n);
+  try { await Sala.entra(cod, () => lee('sinfondo-ns-nombre') || ''); avisa1(''); if (!G) portada() } catch (e) { avisa1(''); $('ucod').value = String(cod || '').toUpperCase(); $('unom').value = lee('sinfondo-ns-nombre') || ''; ve('unir'); $('uerr').hidden = false; $('uerr').textContent = e == 'peer-unavailable' ? `No encontré la sala ${String(cod).toUpperCase()}. Revisa el código, y que quien la creó tenga el juego abierto.` : 'No se pudo conectar. Revisa tu internet e intenta otra vez.'; marco() }
+  $('entrar').disabled = $('volver').disabled = false;
+}
+$('unir').onclick = () => { $('unom').value = lee('sinfondo-ns-nombre') || ''; $('uerr').hidden = true; ve('unir'); $('ucod').focus() };
+$('entrar').onclick = () => { const c = $('ucod').value.trim(); if (c.length < 5) { $('uerr').hidden = false; $('uerr').textContent = 'El código tiene 5 letras o números.'; return } une1(c) };
+$('ucod').onkeydown = $('unom').onkeydown = e => { if (e.key == 'Enter') $('entrar').click() };
+$('snom').oninput = () => { const n = $('snom').value.trim().slice(0, 11); pon('sinfondo-ns-nombre', n); clearTimeout($('snom').t); $('snom').t = setTimeout(() => { if (Sala.anfitrion) Sala.cambia(s => { const x = s.sillas[Sala.vista().mia]; if (x) x.n = n }); else Sala.dice({ t: 'nombre', n }) }, 350) };
+$('sillas').onclick = e => { const b = e.target.closest('button'); if (!b) return; const a = +b.dataset.i; suena([440, 0, .05]); if (Sala.anfitrion) Sala.cambia(s => { const de = s.sillas.findIndex((x, i) => x && i == Sala.vista().mia); if (!s.sillas[a] && de >= 0) { s.sillas[a] = s.sillas[de]; s.sillas[de] = null } }); else Sala.dice({ t: 'silla', a, n: miNombre() }) };
+$('maqm').onclick = () => Sala.cambia(s => s.maq = Math.max(0, s.maq - 1)); $('maqp').onclick = () => Sala.cambia(s => s.maq = Math.min(5, s.maq + 1)); $('smono').onclick = () => Sala.cambia(s => s.mono = !s.mono);
+$('salir').onclick = () => { Sala.sal(); avisa1(''); if (location.hash) history.replaceState(null, '', location.pathname); portada() };
+/* dejar la mesa: el anfitrión vuelve a la sala con todos; un invitado se va */
+function deja() { if (!enlinea()) return portada('local'); if (Sala.anfitrion) { vida++; Sala.cambia(s => { s.jugando = false; s.G = null }); portada() } else $('salir').click() }
+function pintaSala() {
+  const v = Sala.vista(); if (!v) return; const h = Sala.anfitrion, gente = v.sillas.filter(Boolean).length, libres = 6 - gente, maq = Math.min(v.maq, libres), tot = gente + maq;
+  if ($('cod').textContent != v.cod) { $('cod').textContent = v.cod; const q = qrcode(0, 'M'); q.addData(enlace()); q.make(); $('qr').src = q.createDataURL(4, 8); if (document.activeElement != $('snom')) $('snom').value = lee('sinfondo-ns-nombre') || '' }
+  let m = 0; $('sillas').innerHTML = v.sillas.map((s, i) => { const esM = !s && m < maq && (m++, true), ido = s && !s.vivo; return `<button class="as ${s ? 'p' : esM ? 'm' : 'v'}${i == v.mia ? ' yo' : ''}${ido ? ' ido' : ''}" data-i="${i}" ${s && !(v.jugando && ido) ? 'disabled' : ''}>${cara(i)}<b>${esc(s ? s.n || PAIS[i] : PAIS[i])}</b><span>${ido ? 'sin conexión' : i == v.mia ? 'Tú' : s ? i == v.host ? 'Anfitrión' : 'Listo' : esM ? 'Máquina' : 'Libre'}</span></button>` }).join('');
+  $('stx').textContent = v.jugando ? 'Ya están jugando. Si te cortaste, toca tu ficha para volver a ella.' : 'Toca una ficha libre para cambiarte.'; $('anf').hidden = !h; $('maqt').textContent = `Máquinas: ${maq}`; $('smono').textContent = 'Monopolios: ' + (v.mono ? 'sí' : 'no');
+  const b = $('arrancar'); b.disabled = !h || tot < 3; b.textContent = !h ? 'Esperando a que empiece la partida' : tot < 3 ? `Faltan ${3 - tot} para empezar` : `Empezar con ${tot}`; marco();
+}
+$('arrancar').onclick = () => { suena([440, 0, .05]); arrancaSala() };
+function arrancaSala() {
+  if (!Sala.anfitrion) return; let g; Sala.cambia(s => { s.sillas.forEach((x, i) => { if (x && !x.vivo) s.sillas[i] = null; else if (x) x.faltó = false }); let m = 0; const j = s.sillas.map((x, i) => x ? { n: x.n || PAIS[i], a: i, cpu: false } : m < s.maq ? (m++, { n: PAIS[i], a: i, cpu: true }) : null).filter(Boolean); if (j.length < 3) return; g = nueva(j, s.mono, Date.now()); s.jugando = true; s.G = g }); if (g) arranca(g); else portada();
+}
+Sala.alCambiar = () => { const v = Sala.vista(); if (!v) return; if (!G) { pintaSala(); if (viendo != 'sala' && viendo != 'unir') ve('sala') } else if (!v.jugando && !Sala.anfitrion) portada(); else pinta() };
+Sala.alCaer = c => avisa1(c ? 'Se cortó la conexión. Volviendo a entrar…' : ''); Sala.alCerrar = () => { avisa1('El anfitrión cerró la sala.'); setTimeout(() => avisa1(''), 5000); portada() };
+
+/* ----- El anfitrión cuenta a todos lo que pasa ----- */
+function difunde(io, yo) {
+  const di = (e, p, x) => Sala.todos({ t: 'ev', e, k: p?.k, ...x, ...(e == 'paso' ? {} : { G }) });
+  return {
+    pinta() { di('pinta'); io.pinta() }, dados(p, ds) { di('dados', p, { ds }); return io.dados(p, ds) }, paso(p) { di('paso', p, { pos: p.pos }); return io.paso(p) }, dice(p, x, s) { di('dice', p, { x, s }); return io.dice(p, x, s) },
+    aviso(p, ti, tx, s, ic) { di('aviso', p, { ti, tx, s, ic }); return io.aviso(p, ti, tx, s, ic) }, tarjeta(p, c, w) { di('tarjeta', p, { c: { n: c.n, d: c.d, e: c.e }, w }); return io.tarjeta(p, c, w) },
+    pide(p, q) { if (p.cpu) return io.pide(p, q); di('espera', p, { q: q.k == 'previa' ? '' : q.ti || '' }); return mio(p) ? io.pide(p, q) : lejos(p, q, yo) }
+  };
+}
+const esperando = (p, ti) => { quien(p, ti ? `Decide ${p.n}` : `Turno de ${p.n}`); $('bot').className = ''; $('bot').innerHTML = `<p class="esp">${esc(ti || 'Está por tirar los dados')}</p>` };
+function lejos(p, q, yo) { // decide alguien en otro teléfono; si no está, decide la máquina
+  info = base = null; carta(); pinta(); camara('ficha', p.k); esperando(p, q.k == 'previa' ? '' : q.ti);
+  return new Promise(ok => {
+    let boton = false; const t0 = Date.now(), corta = Sala.pregunta(p, q, v => fin2(v)), fin2 = v => { clearInterval(r); if (yo == vida) { $('bot').innerHTML = ''; ok(v) } }, maquina = falto => { corta(); if (falto) Sala.falto(p.a, true); fin2(piensa(G, p, q)) };
+    const r = setInterval(() => { if (yo != vida) return clearInterval(r); if (p.cpu) return maquina(); const s = (Date.now() - t0) / 1000, v = Sala.vivo(p.a); if (!v && s > (Sala.falto(p.a) ? 1.5 : 25)) return maquina(true); if (!boton && (!v || s > 40)) { boton = true; $('bot').className = 'uno'; $('bot').innerHTML = `<button class="bt b">${v ? 'Está tardando' : 'Se desconectó'}: que decida la máquina</button>`; $('bot').firstChild.onclick = () => maquina() } }, 500);
+  });
+}
+/* ----- Los invitados lo ven en su teléfono ----- */
+Sala.alLlegar = m => {
+  if (m.t == 'todo') { cola = []; preguntaDe = null; avisa1(''); arranca(sana(m.G), true); return }
+  if (m.t == 'listo') { cola = cola.filter(x => x.id !== m.id); if (preguntaDe === m.id) { preguntaDe = null; ocupado = false; info = base = null; vida++; carta(); $('bot').innerHTML = ''; escucha(vida) } return }
+  if (!G) return; cola.push(m); escucha(vida);
+};
+async function escucha(yo) {
+  if (ocupado) return; ocupado = true; const io = manos(yo);
+  while (yo == vida && cola.length) {
+    if (cola.length > 24) { const u = cola.filter(x => x.t == 'pide' || x.e == 'fin'), g = [...cola].reverse().find(x => x.G); cola = u; if (g) { G = sana(g.G); pinta(); registro() } if (!cola.length) break } // iba muy atrás: se pone al día
+    const m = cola.shift(); if (m.G) G = sana(m.G); const p = G.j[m.k];
+    if (m.t == 'pide' && p) { preguntaDe = m.id; const v = await io.pide(p, m.q); if (yo != vida) return; preguntaDe = null; Sala.dice({ t: 'r', id: m.id, v: v ?? null }) }
+    else if (m.e == 'pinta') pinta(); else if (m.e == 'fin') { pinta(); fin() } else if (!p) continue;
+    else if (m.e == 'dados') await io.dados(p, m.ds.map(x => Math.max(1, Math.min(6, x | 0))).slice(0, 4)); else if (m.e == 'paso') { p.pos = Math.max(0, Math.min(39, m.pos | 0)); await io.paso(p) } else if (m.e == 'dice') await io.dice(p, String(m.x), m.s); else if (m.e == 'aviso') await io.aviso(p, String(m.ti), String(m.tx), String(m.s || '').replace(/[^a-z]/g, ''), m.ic); else if (m.e == 'tarjeta') await io.tarjeta(p, m.c, m.w == 'mano' ? 'mano' : 'letra');
+    else if (m.e == 'espera' && !mio(p)) { pinta(); if (m.q === '') camara('ficha', p.k); esperando(p, m.q) }
+  }
+  if (yo == vida) ocupado = false;
+}
+
+$('mono').onclick=()=>{mesa.m=!mesa.m;asientos()};
+$('nombres').onclick=()=>{$('noms').innerHTML=mesa.s.map(([n],i)=>`<label>${cara(i)}<input id="n${i}" value="${esc(n)}" maxlength="11" autocomplete="off" aria-label="Nombre del país ${i+1}"></label>`).join('');$('dnom').showModal()};
+$('nomok').onclick=()=>$('dnom').close();$('dnom').onclose=()=>{SEIS.forEach(i=>mesa.s[i][0]=$('n'+i).value.trim()||PAIS[i]);asientos()};
+function empieza(){if(enlinea())return arrancaSala();pon('sinfondo-ns-mesa',JSON.stringify(mesa));arranca(nueva(mesa.s.map(([n,t],a)=>({n,a,cpu:t=='m',v:t=='v'})).filter(x=>!x.v),mesa.m,Date.now()))}
+$('empezar').onclick=()=>{suena([440,0,.05]);empieza()};$('seguir').onclick=()=>arranca(JSON.parse(guardado));
+const VISTAS=['inicio','local','unir','sala'];let viendo='inicio';
+function ve(v){viendo=v;VISTAS.forEach(x=>$('v-'+x).hidden=x!=v);$('panel').scrollTop=0;marco()}
+function portada(v){vida++;ocupado=false;cola=[];G=null;$('mesa').hidden=true;$('portada').hidden=false;$('final').close();guardado=lee('sinfondo-ns-partida')||guardado;$('seguir').hidden=!guardado;asientos();M.marca(null);M.camara('portada');
+  let vs=null;try{vs=JSON.parse(lee('sinfondo-ns-sala')||'null')}catch{}const cod=lee('sinfondo-ns-cod');$('volver').hidden=!(vs?.cod||cod);$('volver').textContent=`Volver a la sala ${vs?.cod||cod||''}`;$('volver').onclick=()=>vs?.cod?abreSala(vs):une1(cod);
+  if(enlinea()){pintaSala();ve('sala')}else ve(v||'inicio')}
+
+/* ---------- Sonido ---------- */
+let ac=null;
+function suena(...ns){if(!sonido)return;try{ac=ac||new AudioContext();if(ac.state=='suspended')ac.resume();ns.forEach(([f,t,d=.12,w='triangle'])=>{const o=ac.createOscillator(),g=ac.createGain(),s=ac.currentTime+t;o.type=w;o.frequency.value=f;g.gain.setValueAtTime(.12,s);g.gain.exponentialRampToValueAtTime(.001,s+d);o.connect(g).connect(ac.destination);o.start(s);o.stop(s+d)})}catch{}}
+const SON={compra:()=>suena([523,0],[784,.09]),pago:()=>suena([880,0,.07],[1175,.07,.07],[1568,.14,.12]),mal:()=>suena([220,0,.2,'sawtooth'],[165,.15,.3,'sawtooth']),bien:()=>suena([523,0],[659,.08],[784,.16]),cobro:()=>suena([988,0,.08],[1319,.08,.15]),paso:()=>suena([330,0,.04]),dado:()=>suena([180,0,.05,'square'],[240,.08,.05,'square'],[200,.16,.05,'square'])};
+
+
+SON.salto=()=>suena([300,0,.05,'sine'],[420,.03,.05,'sine']);
+
+/* ---------- Marco: qué parte de la pantalla queda libre para la mesa ---------- */
+function marco(){const w=innerWidth,h=innerHeight;
+  if(!G){const t=$('portada').querySelector('h1').getBoundingClientRect(),p=$('panel').getBoundingClientRect();M.hueco(0,t.bottom-14,w,p.top-t.bottom+14);return}
+  if(w>=900){M.hueco(0,0,w-390,h);return}
+  const a=$('eqs').getBoundingClientRect().bottom,b=$('hueco').getBoundingClientRect();M.hueco(0,a,w,b.bottom-a-($('carta')||$('log').childElementCount==0?0:26))}
+const camara=(m,k=null)=>{M.camara(fija?'todo':m,k);$('ver').textContent=M.modo()=='todo'?'Acercar':'Ver todo'};
+$('ver').onclick=()=>{fija=M.modo()!='todo';pon('sinfondo-cam',fija?'1':'0');if(fija)camara('todo');else camara('ficha',G.t)};
+
+/* ---------- Tarjetas de información ---------- */
+const NOMBRE={asamblea:'Equipos y tratos entre todos.',mano:'Sacas una tarjeta. Aquí casi siempre son buenas noticias.',letra:'Si le debes algo a la Banca, sacas una tarjeta. Conviene respirar hondo.',oferta:'Inviertes a mitad de precio en los terrenos que ya tienes.',fuga:'Un dado: pagas $1,000 por cada punto. No acepta lingotes.',golpe:'Pierdes todo tu efectivo.',barrera:'Las fábricas del Norte dejan de cobrar hasta que otro caiga aquí o se junten $2,000 entre todos.',industria:'Eliges un terreno libre, con su primera industria gratis. Si no quedan, una industria gratis en los tuyos.',ayuda:'Te aprueban $10,000. Llegan $50.',espejo:'Cada jugador entrega un lingote.',nopago:'No pagas intereses la próxima vez que pases por la Banca.',banca:'Al pasar o caer pagas los intereses y puedes achicar la deuda.'};
+function escritura(i){const x=PROD[i],f=w=>[0,1,2].map(k=>`<td>${k<G[w][i]?'✓ ':''}${$m(x[w][k])}</td>`).join('');return `<table class="pre" style="--g:var(--${x.g})"><tr><th class="h" colspan="2">Terreno</th><td class="h" colspan="2">${$m(x.v)}</td></tr><tr><th>Sur</th>${f('nat')}</tr><tr><th>Norte</th>${f('mul')}</tr></table>`}
+function cuenta(i){if(!G)return;if(i===null){if(info){info=null;carta()}else pausa?.();return}const c=CAS[i];if(c.p===undefined)info={d:im(c.i),ti:c.n,tx:NOMBRE[c.t]};
+  else{const x=PROD[c.p],o=G.own[c.p],w=c.t=='sur'?'nat':'mul',y=renta(G,c.p,w),v=c.t=='sur'?x.v:x.v*2;
+    info={d:im(c.i),ti:c.n,tx:c.t=='sur'?`Materia prima ${COLOR[x.g]}. En el Norte se convierte en ${x.m.toLowerCase()}.`:`Se fabrica con ${x.n.toLowerCase()}, color ${COLOR[x.g]}.`,ef:(o===null?'Sin dueño. ':`De ${equipo(G,o)}. `)+(y?`Quien cae paga ${$m(y)}.`:c.t=='sur'?o===null?`Comprar o cobrar: ${$m(v)}.`:'Todavía no cobra.':`Se le paga a la Banca: ${$m(v)}.`),h:escritura(c.p)}}
+  carta()}
+function fichaEq(e){const t=tierras(G,e);info={d:cara(G.j[G.eq[e].m[0]].a),ti:equipo(G,e),tx:socios(G,e).map(p=>`${p.n} ${p.deuda?'debe '+$m(p.deuda):'no debe nada'} y tira ${2+p.niv} dados${p.eGolpe?', con resguardo contra golpes':''}${p.eFuga?', con resguardo contra fugas':''}${p.solo?', prometió jugar solo':''}.`).join(' '),ef:`${$m(G.eq[e].cash)} en caja, ${G.eq[e].oro} lingotes`,li:t.map(i=>({tx:PROD[i].n,sub:`Sur ${G.nat[i]}, Norte ${G.mul[i]}`,i:PROD[i].i}))};carta()}
+/* hoja: d dibujo, ti título, tx texto, ef efecto, li lista, h tabla */
+function carta(){let e=$('carta');const q=info||base;$('log').hidden=!!q;if(!q){e?.remove();marco();return}
+  if(!e){e=document.createElement('div');e.id='carta';$('man').before(e)}else{e.style.animation='none';e.offsetWidth;e.style.animation=''}
+  e.className=info?'':q.cl||'';e.innerHTML=`<div class="ct">${q.d||''}<h2></h2>${info?'<button class="x" aria-label="Cerrar">×</button>':''}</div>`+(q.tx?'<p class="tx"></p>':'')+(q.ef?'<p class="ef"></p>':'')+(q.h||'');
+  e.querySelector('h2').textContent=q.ti;if(q.tx)e.querySelector('.tx').textContent=q.tx;if(q.ef)e.querySelector('.ef').textContent=q.ef;const x=e.querySelector('.x');if(x)x.onclick=()=>{info=null;carta()};
+  if(q.li?.length){const l=document.createElement('div');l.className='li';l.innerHTML=q.li.map((o,k)=>`<button data-k="${k}">${o.a!==undefined?cara(o.a):o.i?im(o.i):''}<span>${esc(o.tx)}</span>${o.sub?`<small>${esc(o.sub)}</small>`:''}</button>`).join('');if(q.ok)l.onclick=v=>{const b=v.target.closest('button');if(b){suena([440,0,.05]);q.ok(q.li[b.dataset.k])}};e.append(l)}
+  q.monta?.(e);e.scrollTop=0;marco()}
+
+/* ---------- Estado en pantalla ---------- */
+function flujo(){ // monedas que vuelan según cambie la caja de cada equipo
+  const c=G.eq.map(E=>E.cash),v=cajaAntes;cajaAntes=c;if(!v||G.eq.filter(E=>E.m.length).length!=v.n){cajaAntes.n=G.eq.filter(E=>E.m.length).length;return}cajaAntes.n=v.n;
+  const quien1=e=>{const s=socios(G,e);return(s.find(p=>p.k==G.t)||s.find(p=>!p.out)||s[0])?.k},menos=[],mas=[];c.forEach((x,e)=>{if(!G.eq[e].m.length)return;if(x<v[e])menos.push([e,v[e]-x]);if(x>v[e])mas.push([e,x-v[e]])});
+  const n=x=>Math.max(3,Math.min(9,2+Math.round(x/500)));if(menos.length)menos.forEach(([e,x])=>M.monedas(quien1(e),mas.length==1&&menos.length==1?quien1(mas[0][0]):null,n(x)));else mas.forEach(([e,x])=>M.monedas(null,quien1(e),n(x)))}
+function pinta(){if(!G)return;$('ronda').textContent=`Ronda ${G.ronda}`+(enlinea()?`, sala ${Sala.vista().cod}`:'');
+  $('eqs').className=G.eq.filter(E=>E.m.length).length==4?'c4':'';$('eqs').innerHTML=G.eq.map((E,e)=>{if(!E.m.length)return '';const s=socios(G,e),d=s.reduce((a,p)=>a+p.deuda,0);return `<button class="eq${s.length>1?' gr':''}${E.m.includes(G.t)?' ya':''}${s[0].out?' no':''}" data-e="${e}" aria-label="${esc(equipo(G,e))}: ${$m(E.cash)}, ${E.oro} lingotes, ${d?'debe '+$m(d):'sin deuda'}"><span class="hs">${s.map(p=>cara(p.a,p.k==G.t&&s.length>1?'t':'')).join('')}</span><span class="k"><b>${$m(E.cash)}<span>${im('oro')}${E.oro}</span></b><em>${s[0].out?'en quiebra':enlinea()&&s.some(p=>!p.cpu&&!Sala.vista().sillas[p.a]?.vivo)?'sin conexión':d?'debe '+$m(d):enlinea()?s.some(mio)?'<span class="tu">tú</span>':esc(s[0].n):'sin deuda'}</em></span></button>`}).join('');
+  flujo();M.estado(G);marco()}
+$('eqs').onclick=e=>{const b=e.target.closest('.eq');if(b)fichaEq(+b.dataset.e)};
+
+/* ---------- Mesa ---------- */
+const plu=n=>n+(n==1?' terreno':' terrenos'),nunca=()=>new Promise(()=>{});
+function arranca(g,oyente){const yo=++vida;G=g;ocupado=false;info=base=null;cajaAntes=null;$('portada').hidden=true;$('mesa').hidden=false;$('final').close();carta();M.partida(G);registro();vela();if(oyente)pinta();else bucle(yo)}
+async function bucle(yo){const io=enlinea()?difunde(manos(yo),yo):manos(yo);if(enlinea())Sala.todos({t:'todo',G});
+  while(yo==vida&&!G.fin){if(enlinea())Sala.guarda(G);else{guardado=JSON.stringify(G);pon('sinfondo-ns-partida',guardado)}pinta();await turno(G,io)}
+  if(yo!=vida)return;if(enlinea()){Sala.guarda(null);Sala.todos({t:'ev',e:'fin',G})}else{guardado=null;pon('sinfondo-ns-partida',null)}pinta();fin()}
+function registro(){$('log').innerHTML=G.log.slice(-2).map(t=>`<li>${esc(t)}</li>`).join('')}
+function anota(t){G.log.push(t);if(G.log.length>10)G.log.shift();registro()}
+function quien(p,t){$('quien').innerHTML=cara(p.a)+`<span>${esc(t)}</span>`+(p.out?'':`<b>${$m(eq(G,p).cash)}</b>`)}
+function botones(l,cl){const B=$('bot');B.innerHTML='';B.className=cl||(l.length==1?'uno':l.length==3?'tres':'');return new Promise(ok=>{l.forEach((o,i)=>{const b=document.createElement('button');b.className='bt'+(o.b||i==l.length-1&&l.length>1?' b':'');b.innerHTML=esc(o.tx)+(o.sub?`<small>${esc(o.sub)}</small>`:'');b.disabled=!!o.no;b.onclick=()=>{suena([440,0,.05]);ok(o.id)};B.append(b)});marco()})}
+function manos(yo){
+  const vivo=v=>yo==vida?v:nunca();let meta=null;
+  const espera=ms=>new Promise(ok=>{const t=setTimeout(fin,rapido?ms*.4:ms);function fin(){clearTimeout(t);pausa=null;ok()}pausa=fin}).then(vivo);
+  const limpia=()=>{base=info=null;carta();$('bot').innerHTML='';$('bot').className=''};
+  const muestra=async(p,q,ms)=>{info=null;base=q;carta();pinta();if(!mio(p)){$('bot').innerHTML='';await espera(ms)}else await botones([{id:1,tx:'Seguir'}]).then(vivo);limpia()};
+  const desliza=(p,q)=>{const B=$('bot');B.className='';B.innerHTML=`<div id="mon"><button class="bt b pm" aria-label="Menos">−</button><input type="range" id="cuanto" min="0" max="${q.max}" step="${q.paso}" value="${q.va??0}" aria-label="Cantidad"><button class="bt b pm" aria-label="Más">+</button><button class="bt" id="listo"></button></div>`;
+    const s=$('cuanto'),b=$('listo'),[a,z]=B.querySelectorAll('.pm'),d=()=>b.textContent=+s.value?`${q.ver||''} ${$m(+s.value)}`.trim():q.no;d();s.oninput=d;a.onclick=()=>{s.stepDown();d()};z.onclick=()=>{s.stepUp();d()};return new Promise(ok=>b.onclick=()=>{suena([440,0,.05]);ok(+s.value)}).then(vivo)};
+  const lista=(p,q,salir)=>{info=null;let r;const l=new Promise(ok=>{base={d:q.ic?im(q.ic):'',ti:q.ti,tx:q.tx,li:q.lista,ok:o=>ok(o.id)};carta()});quien(p,`Decide ${p.n}`);$('bot').innerHTML='';return (salir?Promise.race([l,botones([{id:null,tx:salir}])]):l).then(vivo).then(v=>{limpia();return v})};
+  const invertir=(p,q)=>{info=null;const t=tierras(G,p.e);const l=new Promise(ok=>{base={d:im(q.medio?'oferta':'industria'),ti:q.ti,tx:'Primero el Sur, después el Norte. Máximo tres de cada lado.',monta(e){t.forEach(i=>{const f=document.createElement('div');f.className='inv';f.innerHTML=im(PROD[i].i);for(const w of['nat','mul']){const x=precio(G,i,w,q.medio),b=document.createElement('button'),n=G[w][i];b.className=w=='mul'?'n':'';b.innerHTML=`${w=='nat'?PROD[i].n:PROD[i].m} ${n}/3<small>${n>2?'completo':x===null?'falta el Sur':(alcanza(G,p,x)?'+1 por ':'no alcanza: ')+$m(x)+(x>eq(G,p).cash&&alcanza(G,p,x)?', a crédito':'')}</small>`;b.disabled=x===null||!alcanza(G,p,x);b.onclick=v=>{v.stopPropagation();ok({i,w})};f.append(b)}e.append(f)})}};carta()});quien(p,'¿Dónde inviertes?');return Promise.race([l,botones([{id:null,tx:'Listo'}])]).then(vivo).then(v=>{limpia();return v})};
+  async function asambleaUI(p,q){for(;;){
+      const otros=G.eq.map((E,e)=>e).filter(e=>e!=p.e&&socios(G,e).some(x=>!x.out)&&G.eq[e].m.length),mias=tierras(G,p.e),suyas=G.own.map((o,i)=>o!==null&&o!==p.e?i:-1).filter(i=>i>=0),caja=eq(G,p).cash;
+      const l=q.une.map(e=>({id:{id:'une',e},tx:`Unirme con ${equipo(G,e)}`,sub:`${$m(G.eq[e].cash)}, ${plu(tierras(G,e).length)}`,a:G.j[G.eq[e].m[0]].a}));
+      if(suyas.length&&caja>=50)l.push({id:'c',tx:'Comprar un terreno',sub:'a otro jugador',i:'mano'});if(mias.length)l.push({id:'v',tx:'Vender un terreno',sub:'a otro jugador',i:'industria'});if(caja>=50)l.push({id:'r',tx:'Regalar dinero',i:'oro'});
+      const r=await lista(p,{...q,ic:'asamblea',lista:l},'Terminar');if(!r||r.id)return r;
+      const cuanto=async(ti,tx,max,ic,ver)=>{base={d:im(ic),ti,tx};carta();const x=await desliza(p,{max,paso:50,va:0,no:'Cancelar',ver});limpia();return x};
+      if(r=='c'){const i=await lista(p,{ti:'¿Cuál quieres?',tx:'Eliges el terreno y después tu oferta.',lista:suyas.map(i=>({id:i,tx:PROD[i].n,sub:`de ${equipo(G,G.own[i])}`,i:PROD[i].i}))},'Volver');if(i===null)continue;const x=await cuanto(`Oferta por ${PROD[i].n}`,`${equipo(G,G.own[i])} lleva invertidos ${$m(invertido(G,i))}.`,Math.floor(caja/50)*50,PROD[i].i,'Ofrecer');if(x)return{id:'compra',i,x}}
+      if(r=='v'){const i=await lista(p,{ti:'¿Cuál vendes?',tx:'Va con todas sus industrias.',lista:mias.map(i=>({id:i,tx:PROD[i].n,sub:`invertiste ${$m(invertido(G,i))}`,i:PROD[i].i}))},'Volver');if(i===null)continue;const e=await lista(p,{ti:'¿A quién?',tx:'Solo puede pagar con lo que tiene en caja.',lista:otros.map(e=>({id:e,tx:equipo(G,e),sub:$m(G.eq[e].cash),a:G.j[G.eq[e].m[0]].a}))},'Volver');if(e===null)continue;const x=await cuanto(`Precio de ${PROD[i].n}`,`${equipo(G,e)} tiene ${$m(G.eq[e].cash)}.`,Math.floor(G.eq[e].cash/50)*50,PROD[i].i,'Pedir');if(x)return{id:'vende',i,x,e}}
+      if(r=='r'){const e=await lista(p,{ti:'¿Para quién?',lista:otros.map(e=>({id:e,tx:equipo(G,e),sub:$m(G.eq[e].cash),a:G.j[G.eq[e].m[0]].a}))},'Volver');if(e===null)continue;const x=await cuanto('¿Cuánto regalas?',`Para ${equipo(G,e)}. No hay devolución.`,Math.floor(caja/50)*50,'oro','Regalar');if(x)return{id:'regala',e,x}}
+  }}
+  const io={
+    pinta,
+    async dados(p,ds){quien(p,!mio(p)?`Juega ${p.n}`:`${p.n} tira ${ds.length} dados`);$('bot').innerHTML='';camara('dados');SON.dado();setTimeout(SON.dado,rapido?200:480);await M.tira(ds).then(vivo);
+      const n=ds.reduce((a,b)=>a+b);meta=(p.pos+n)%40;quien(p,`Avanza ${n}: ${CAS[meta].n}`);await espera(mio(p)?700:450);M.marca(meta);camara('ficha',p.k);await espera(350);M.guarda()},
+    async pide(p,q){
+      if(p.cpu){if(q.k=='previa')camara('ficha',p.k);const r=piensa(G,p,q);if(['terreno','ajeno','oro','puja'].includes(q.k))await espera(300);return vivo(r)}
+      info=null;pinta();
+      if(q.k=='previa'){camara('ficha',p.k);quien(p,`Turno de ${p.n}`);const l=[{id:'tirar',tx:'Tirar los dados'}];if(q.inv)l.push({id:'invertir',tx:'Invertir',b:1});if(q.barr)l.push({id:'barrera',tx:'Barrera',b:1});if(q.cupo)l.push({id:'prestamo',tx:'Pedir préstamo',b:1});const r=await botones(l,l.length==3?'previa3':'').then(vivo);$('bot').innerHTML='';return r}
+      if(q.k=='invertir')return invertir(p,q);if(q.k=='asamblea')return asambleaUI(p,q);if(q.lista)return lista(p,q);
+      base={d:im(q.ic),ti:q.ti,tx:q.tx,h:['terreno','ajeno','puja','trato'].includes(q.k)?escritura(q.i):''};carta();quien(p,`Decide ${p.n}`);
+      const va=q.k=='bote'?q.max:0,r=await(q.max!==undefined?desliza(p,{...q,va,ver:{amortiza:'Pagar',bote:'Aportar',prestamo:'Pedir'}[q.k]}):botones(q.ops).then(vivo));limpia();return r},
+    async paso(p){if(M.modo()!='todo')camara('ficha',p.k);SON.salto();await M.salta(G,p.k).then(vivo);if(p.pos===meta){M.marca(null);meta=null}},
+    async dice(p,t,s){anota(t);if(/^La Banca le cobra/.test(t))camara('banca');pinta();SON[s]?.();await espera(mio(p)?650:800)},
+    async aviso(p,ti,tx,s,ic){M.marca(null);anota(tx.split('. ')[0].replace(/\.$/,'')+'.');SON[s]?.();await muestra(p,{d:ic?im(ic):cara(p.a),ti,tx,cl:s},1900)},
+    async tarjeta(p,c,w){M.marca(null);anota(`${CAS.find(x=>x.t==w).n} para ${p.n}: ${c.n}.`);suena([700,0,.05],[900,.06,.08]);await muestra(p,{d:im(w),ti:c.n,tx:c.d,ef:(mio(p)?'':`${p.n}: `)+c.e,cl:w},2700)}
+  };
+  return io}
+function fin(){M.marca(null);M.camara('banca');const f=G.fin,b=f.e===null;$('quienG').innerHTML=b?im('banca'):socios(G,f.e).map(p=>cara(p.a)).join('');
+  const s=b?'':equipo(G,f.e),v=!b&&G.eq[f.e].m.length>1;
+  $('tit').textContent=b?'La Banca se quedó con todo':f.l==1?`${s} ${v?'igualaron':'igualó'} a la Banca`:f.l==2?`${s} le ${v?'ganaron':'ganó'} a la Banca`:`¡Nocaut! ${s} ${v?'dejaron':'dejó'} a la Banca en la lona`;
+  $('sub').textContent=b?`Todos quebraron en ${G.ronda} rondas. Queda el derecho al pataleo y a la revancha.`:`Fue en la ronda ${G.ronda}. Se ${v?'retiran':'retira'} con todos los honores, deudas incluidas.`;
+  $('tabla').innerHTML=G.j.map(p=>`<div>${cara(p.a)}<span>${esc(p.n)}<br><small>${p.out?'en quiebra':`${plu(tierras(G,p.e).length)}, ${$m(eq(G,p).cash)}`}</small></span><b>${p.deuda?'Debe '+$m(p.deuda):'Sin deuda'}</b></div>`).join('');
+  b?SON.mal():suena([523,0,.15],[659,.12,.15],[784,.24,.15],[1047,.36,.4]);$('rev').hidden=enlinea()&&!Sala.anfitrion;$('cambiar').textContent=enlinea()?Sala.anfitrion?'Volver a la sala':'Salir de la sala':'Cambiar países';setTimeout(()=>{if(G?.fin){$('final').showModal();$('final').scrollTop=0}},900)}
+
+/* ---------- Menú ---------- */
+function ajustes(){$('son').textContent=sonido?'Sonido: sí':'Sonido: no';$('vel').textContent=rapido?'Máquina: rápida':'Máquina: tranquila';M.veloz(rapido?1.9:1)}
+sonido=lee('sinfondo-son')!='0';rapido=lee('sinfondo-vel')=='1';fija=lee('sinfondo-cam')=='1';
+$('menu').onclick=()=>{$('invita').hidden=!enlinea();$('otra').textContent=enlinea()?Sala.anfitrion?'Volver a la sala':'Salir de la sala':'Nueva partida';if(!$('casi').childElementCount)$('casi').innerHTML=Object.keys(NOMBRE).map(t=>`<div>${im(t)}<span><b>${CAS.find(c=>c.t==t).n}.</b> ${NOMBRE[t]}</span></div>`).join('');$('reglas').showModal();$('reglas').scrollTop=0};$('cerrar').onclick=()=>$('reglas').close();
+$('son').onclick=()=>{sonido=!sonido;pon('sinfondo-son',+sonido+'');ajustes()};$('vel').onclick=()=>{rapido=!rapido;pon('sinfondo-vel',+rapido+'');ajustes()};
+$('otra').onclick=()=>{$('reglas').close();deja()};$('cambiar').onclick=()=>{$('final').close();deja()};$('invita').onclick=comparte;$('rev').onclick=empieza;
+$('final').oncancel=e=>{e.preventDefault();$('final').close();deja()};
+
+try{
+  M.inicia($('lienzo'));M.alMedir=marco;M.alTocar(cuenta);ajustes();
+  portada();const m=/^#sala-([A-Za-z0-9]{5})$/.exec(location.hash);if(m){$('ucod').value=m[1].toUpperCase();$('unom').value=lee('sinfondo-ns-nombre')||'';const mia=JSON.parse(lee('sinfondo-ns-sala')||'null');if(mia?.cod==m[1].toUpperCase())abreSala(mia);else if($('unom').value)une1(m[1]);else ve('unir')}
+  if('serviceWorker'in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+  setInterval(()=>{if(document.hidden&&enlinea()&&G)M.mueve(.5)},500);
+}catch(e){console.error(e);$('que').textContent='Este navegador no pudo abrir la mesa en 3D. Prueba con otro navegador o con otro teléfono.'}
+}
+</script>
+</body>
+</html>
