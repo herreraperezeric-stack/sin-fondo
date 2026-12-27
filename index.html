@@ -134,6 +134,7 @@ dialog>div{padding:16px 18px 20px;display:flex;flex-direction:column;gap:12px}di
   <p>Arrastra el tablero con un dedo para girarlo, pellizca para acercarte y toca cualquier casilla para ver qué hace.</p>
   <section id="rlinea"><h3>En línea</h3><p>El teléfono de quien creó la sala lleva la partida, así que debe quedarse con el juego abierto. Si a alguien se le corta, vuelve a entrar con el mismo enlace y sigue donde estaba; mientras tanto, la máquina decide por él.</p></section>
   <section><h3>Cómo se gana</h3><p><b>Empate honroso:</b> siete terrenos, cada uno con dos industrias en el Sur y dos fábricas en el Norte. <b>Triunfo:</b> los doce terrenos, con al menos una y una. <b>Nocaut:</b> los doce, con tres y tres. Vale lograrlo solo, en pareja o en trío, y no importa cuánto debas. Si todos quiebran, gana la Banca.</p></section>
+  <section><h3>Para empezar</h3><p>Cada jugador tira un dado y la Banca le da $1,000 por cada punto. Además, todos reciben tres lingotes. El primer turno se sortea.</p></section>
   <section><h3>Tu turno</h3><p>Antes de tirar puedes invertir en terrenos que ya tenías o pedir un préstamo. Después tiras los dados y resuelves la casilla.</p></section>
   <section><h3>El Sur</h3><p>En un terreno libre eliges: cobrar la cosecha o comprarlo. Con industrias, los demás te pagan el valor de la casilla por cada una que tengas ahí. En tus propios terrenos no cobras ni pagas.</p></section>
   <section><h3>El Norte</h3><p>Quien cae paga el doble del valor de la materia prima. Si tienes fábricas ahí, los demás te pagan a ti por cada una, y cuando caes tú, te paga la Banca. Si ya produces esa materia prima en el Sur, no pagas. Nunca puede haber más fábricas en el Norte que industrias en el Sur; el máximo es tres y tres.</p></section>
@@ -187,9 +188,9 @@ function mezcla(G, n) { const m = Array.from({ length: n }, (_, i) => i); for (l
 function nueva(jug, mono, semilla) {
   const G = { v: 2, r: semilla | 0, t: 0, ronda: 1, mono, barr: false, bote: 0, own: Array(12).fill(null), nat: Array(12).fill(0), mul: Array(12).fill(0), fin: null, log: [], logro: {} };
   G.j = jug.map((x, k) => ({ k, n: x.n, a: x.a, cpu: x.cpu, e: k, deuda: 0, niv: 0, pos: 0, salta: 0, libre: false, tasa: 10, solo: false, eGolpe: false, eFuga: false, out: false }));
-  G.eq = G.j.map(p => ({ m: [p.k], cash: dado(G) * 1000, oro: 3, cerr: null }));
+  G.eq = G.j.map(p => ({ m: [p.k], cash: 0, oro: 3, cerr: null }));
   G.mano = mezcla(G, MANO.length); G.letra = mezcla(G, LETRA.length);
-  G.t = G.ini = Math.floor(azar(G) * jug.length);
+  G.t = G.ini = Math.floor(azar(G) * jug.length); G.abre = 0; // falta que cada quien tire su dado
   return G;
 }
 
@@ -413,6 +414,14 @@ async function asamblea(G, p, io) {
     }
     if (r.id == 'regala' && eq(G, q).cash >= r.x) { eq(G, q).cash -= r.x; G.eq[r.e].cash += r.x; await io.dice(q, `${q.n} le regala ${$m(r.x)} a ${equipo(G, r.e)}.`, 'bien') }
   }
+}
+
+/* ---------- Apertura: cada jugador tira un dado y recibe $1,000 por punto ---------- */
+async function apertura(G, io) {
+  const p = G.j[(G.t + G.abre) % G.j.length];
+  await io.pide(p, { k: 'inicio', ic: 'banca', ti: 'Dinero para empezar', tx: `${p.n}, tira un dado. La Banca te da $1,000 por cada punto que saques.`, ops: [{ id: 'tirar', tx: 'Tirar mi dado' }] });
+  const d = dado(G); await io.dado1(p, d); eq(G, p).cash = d * 1000; await io.dice(p, `${p.n} sacó ${d} y empieza con ${$m(d * 1000)}.`, 'cobro');
+  if (++G.abre >= G.j.length) { G.abre = -1; const q = G.j[G.t]; await io.aviso(q, `Empieza ${q.n}`, `Se sorteó el primer turno. Dinero inicial: ${G.j.map(x => `${x.n} ${$m(eq(G, x).cash)}`).join(', ')}.`, 'bien') }
 }
 
 /* ---------- Turno ---------- */
@@ -750,6 +759,7 @@ const Mesa3D = (() => {
     if (modo == 'portada') { meta.t.set(0, 1.25, -3.1); meta.el = .2; meta.az = quieto ? .2 : Math.sin(reloj * .25) * .45; meta.d = Math.max(ancho(4.3), alto(3.7)) }
     else if (modo == 'dados') { meta.t.set(0, .3, plaza.z); meta.el = 1; meta.az = 0; meta.d = Math.max(ancho(3.9), alto(3.4)) }
     else if (modo == 'banca') { meta.t.set(0, 1.3, -3); meta.el = .36; meta.az = 0; meta.d = Math.max(ancho(4.2), alto(3.9)) }
+    else if (modo == 'inicio' && f) { meta.t.set(f.position.x * .5, .8, (f.position.z - 2.6) * .5); meta.el = .8; meta.az = 0; meta.d = Math.max(ancho(6.2), alto(5.6)) }
     else if (modo == 'ficha' && f) { meta.t.set(Math.max(-3.2, Math.min(3.2, f.position.x * .86)), .3, f.position.z - .15); meta.el = .82; meta.az = -f.position.x * .035; meta.d = Math.max(ancho(4.3), alto(3.3)) }
     else { meta.t.set(0, 0, 0); meta.az = 0; meta.el = W > H ? .95 : 1.08; meta.el = Math.max(.35, Math.min(1.5, meta.el + del)); meta.az = daz; meta.d = encuadra() * dz; return }
     meta.el = Math.max(.12, Math.min(1.5, meta.el + del)); meta.az += daz; meta.d *= dz;
@@ -1027,7 +1037,7 @@ Sala.alCaer = c => avisa1(c ? 'Se cortó la conexión. Volviendo a entrar…' : 
 function difunde(io, yo) {
   const di = (e, p, x) => Sala.todos({ t: 'ev', e, k: p?.k, ...x, ...(e == 'paso' ? {} : { G }) });
   return {
-    pinta() { di('pinta'); io.pinta() }, dados(p, ds) { di('dados', p, { ds }); return io.dados(p, ds) }, paso(p) { di('paso', p, { pos: p.pos }); return io.paso(p) }, dice(p, x, s) { di('dice', p, { x, s }); return io.dice(p, x, s) },
+    pinta() { di('pinta'); io.pinta() }, dados(p, ds) { di('dados', p, { ds }); return io.dados(p, ds) }, dado1(p, d) { di('dado1', p, { d }); return io.dado1(p, d) }, paso(p) { di('paso', p, { pos: p.pos }); return io.paso(p) }, dice(p, x, s) { di('dice', p, { x, s }); return io.dice(p, x, s) },
     aviso(p, ti, tx, s, ic) { di('aviso', p, { ti, tx, s, ic }); return io.aviso(p, ti, tx, s, ic) }, tarjeta(p, c, w) { di('tarjeta', p, { c: { n: c.n, d: c.d, e: c.e }, w }); return io.tarjeta(p, c, w) },
     pide(p, q) { if (p.cpu) return io.pide(p, q); di('espera', p, { q: q.k == 'previa' ? '' : q.ti || '' }); return mio(p) ? io.pide(p, q) : lejos(p, q, yo) }
   };
@@ -1053,7 +1063,7 @@ async function escucha(yo) {
     const m = cola.shift(); if (m.G) G = sana(m.G); const p = G.j[m.k];
     if (m.t == 'pide' && p) { preguntaDe = m.id; const v = await io.pide(p, m.q); if (yo != vida) return; preguntaDe = null; Sala.dice({ t: 'r', id: m.id, v: v ?? null }) }
     else if (m.e == 'pinta') pinta(); else if (m.e == 'fin') { pinta(); fin() } else if (!p) continue;
-    else if (m.e == 'dados') await io.dados(p, m.ds.map(x => Math.max(1, Math.min(6, x | 0))).slice(0, 4)); else if (m.e == 'paso') { p.pos = Math.max(0, Math.min(39, m.pos | 0)); await io.paso(p) } else if (m.e == 'dice') await io.dice(p, String(m.x), m.s); else if (m.e == 'aviso') await io.aviso(p, String(m.ti), String(m.tx), String(m.s || '').replace(/[^a-z]/g, ''), m.ic); else if (m.e == 'tarjeta') await io.tarjeta(p, m.c, m.w == 'mano' ? 'mano' : 'letra');
+    else if (m.e == 'dados') await io.dados(p, m.ds.map(x => Math.max(1, Math.min(6, x | 0))).slice(0, 4)); else if (m.e == 'dado1') await io.dado1(p, Math.max(1, Math.min(6, m.d | 0))); else if (m.e == 'paso') { p.pos = Math.max(0, Math.min(39, m.pos | 0)); await io.paso(p) } else if (m.e == 'dice') await io.dice(p, String(m.x), m.s); else if (m.e == 'aviso') await io.aviso(p, String(m.ti), String(m.tx), String(m.s || '').replace(/[^a-z]/g, ''), m.ic); else if (m.e == 'tarjeta') await io.tarjeta(p, m.c, m.w == 'mano' ? 'mano' : 'letra');
     else if (m.e == 'espera' && !mio(p)) { pinta(); if (m.q === '') camara('ficha', p.k); esperando(p, m.q) }
   }
   if (yo == vida) ocupado = false;
@@ -1107,8 +1117,8 @@ function flujo(){ // monedas que vuelan según cambie la caja de cada equipo
   const c=G.eq.map(E=>E.cash),v=cajaAntes;cajaAntes=c;if(!v||G.eq.filter(E=>E.m.length).length!=v.n){cajaAntes.n=G.eq.filter(E=>E.m.length).length;return}cajaAntes.n=v.n;
   const quien1=e=>{const s=socios(G,e);return(s.find(p=>p.k==G.t)||s.find(p=>!p.out)||s[0])?.k},menos=[],mas=[];c.forEach((x,e)=>{if(!G.eq[e].m.length)return;if(x<v[e])menos.push([e,v[e]-x]);if(x>v[e])mas.push([e,x-v[e]])});
   const n=x=>Math.max(3,Math.min(9,2+Math.round(x/500)));if(menos.length)menos.forEach(([e,x])=>M.monedas(quien1(e),mas.length==1&&menos.length==1?quien1(mas[0][0]):null,n(x)));else mas.forEach(([e,x])=>M.monedas(null,quien1(e),n(x)))}
-function pinta(){if(!G)return;$('ronda').textContent=`Ronda ${G.ronda}`+(enlinea()?`, sala ${Sala.vista().cod}`:'');
-  $('eqs').className=G.eq.filter(E=>E.m.length).length==4?'c4':'';$('eqs').innerHTML=G.eq.map((E,e)=>{if(!E.m.length)return '';const s=socios(G,e),d=s.reduce((a,p)=>a+p.deuda,0);return `<button class="eq${s.length>1?' gr':''}${E.m.includes(G.t)?' ya':''}${s[0].out?' no':''}" data-e="${e}" aria-label="${esc(equipo(G,e))}: ${$m(E.cash)}, ${E.oro} lingotes, ${d?'debe '+$m(d):'sin deuda'}"><span class="hs">${s.map(p=>cara(p.a,p.k==G.t&&s.length>1?'t':'')).join('')}</span><span class="k"><b>${$m(E.cash)}<span>${im('oro')}${E.oro}</span></b><em>${s[0].out?'en quiebra':enlinea()&&s.some(p=>!p.cpu&&!Sala.vista().sillas[p.a]?.vivo)?'sin conexión':d?'debe '+$m(d):enlinea()?s.some(mio)?'<span class="tu">tú</span>':esc(s[0].n):'sin deuda'}</em></span></button>`}).join('');
+function pinta(){if(!G)return;const act=G.abre>=0?(G.t+G.abre)%G.j.length:G.t;$('ronda').textContent=(G.abre>=0?'Comienzo':`Ronda ${G.ronda}`)+(enlinea()?`, sala ${Sala.vista().cod}`:'');
+  $('eqs').className=G.eq.filter(E=>E.m.length).length==4?'c4':'';$('eqs').innerHTML=G.eq.map((E,e)=>{if(!E.m.length)return '';const s=socios(G,e),d=s.reduce((a,p)=>a+p.deuda,0);return `<button class="eq${s.length>1?' gr':''}${E.m.includes(act)?' ya':''}${s[0].out?' no':''}" data-e="${e}" aria-label="${esc(equipo(G,e))}: ${$m(E.cash)}, ${E.oro} lingotes, ${d?'debe '+$m(d):'sin deuda'}"><span class="hs">${s.map(p=>cara(p.a,p.k==G.t&&s.length>1?'t':'')).join('')}</span><span class="k"><b>${$m(E.cash)}<span>${im('oro')}${E.oro}</span></b><em>${s[0].out?'en quiebra':enlinea()&&s.some(p=>!p.cpu&&!Sala.vista().sillas[p.a]?.vivo)?'sin conexión':d?'debe '+$m(d):enlinea()?s.some(mio)?'<span class="tu">tú</span>':esc(s[0].n):'sin deuda'}</em></span></button>`}).join('');
   flujo();M.estado(G);marco()}
 $('eqs').onclick=e=>{const b=e.target.closest('.eq');if(b)fichaEq(+b.dataset.e)};
 
@@ -1116,7 +1126,7 @@ $('eqs').onclick=e=>{const b=e.target.closest('.eq');if(b)fichaEq(+b.dataset.e)}
 const plu=n=>n+(n==1?' terreno':' terrenos'),nunca=()=>new Promise(()=>{});
 function arranca(g,oyente){const yo=++vida;G=g;ocupado=false;info=base=null;cajaAntes=null;$('portada').hidden=true;$('mesa').hidden=false;$('final').close();carta();M.partida(G);registro();vela();if(oyente)pinta();else bucle(yo)}
 async function bucle(yo){const io=enlinea()?difunde(manos(yo),yo):manos(yo);if(enlinea())Sala.todos({t:'todo',G});
-  while(yo==vida&&!G.fin){if(enlinea())Sala.guarda(G);else{guardado=JSON.stringify(G);pon('sinfondo-ns-partida',guardado)}pinta();await turno(G,io)}
+  while(yo==vida&&!G.fin){if(enlinea())Sala.guarda(G);else{guardado=JSON.stringify(G);pon('sinfondo-ns-partida',guardado)}pinta();await(G.abre>=0?apertura(G,io):turno(G,io))}
   if(yo!=vida)return;if(enlinea()){Sala.guarda(null);Sala.todos({t:'ev',e:'fin',G})}else{guardado=null;pon('sinfondo-ns-partida',null)}pinta();fin()}
 function registro(){$('log').innerHTML=G.log.slice(-2).map(t=>`<li>${esc(t)}</li>`).join('')}
 function anota(t){G.log.push(t);if(G.log.length>10)G.log.shift();registro()}
@@ -1145,16 +1155,18 @@ function manos(yo){
     pinta,
     async dados(p,ds){quien(p,!mio(p)?`Juega ${p.n}`:`${p.n} tira ${ds.length} dados`);$('bot').innerHTML='';camara('dados');SON.dado();setTimeout(SON.dado,rapido?200:480);await M.tira(ds).then(vivo);
       const n=ds.reduce((a,b)=>a+b);meta=(p.pos+n)%40;quien(p,`Avanza ${n}: ${CAS[meta].n}`);await espera(mio(p)?700:450);M.marca(meta);camara('ficha',p.k);await espera(350);M.guarda()},
+    async dado1(p,d){quien(p,`${p.n} tira su dado`);$('bot').innerHTML='';camara('dados');SON.dado();setTimeout(SON.dado,rapido?200:480);await M.tira([d]).then(vivo);quien(p,`Sacó ${d}: recibe ${$m(d*1000)}`);await espera(mio(p)?900:600);camara('inicio',p.k);await espera(350);M.guarda()},
     async pide(p,q){
-      if(p.cpu){if(q.k=='previa')camara('ficha',p.k);const r=piensa(G,p,q);if(['terreno','ajeno','oro','puja'].includes(q.k))await espera(300);return vivo(r)}
+      if(p.cpu){if(q.k=='previa')camara('ficha',p.k);if(q.k=='inicio'){info=base=null;carta();pinta();await espera(200)}const r=piensa(G,p,q);if(['terreno','ajeno','oro','puja'].includes(q.k))await espera(300);return vivo(r)}
       info=null;pinta();
       if(q.k=='previa'){camara('ficha',p.k);quien(p,`Turno de ${p.n}`);const l=[{id:'tirar',tx:'Tirar los dados'}];if(q.inv)l.push({id:'invertir',tx:'Invertir',b:1});if(q.barr)l.push({id:'barrera',tx:'Barrera',b:1});if(q.cupo)l.push({id:'prestamo',tx:'Pedir préstamo',b:1});const r=await botones(l,l.length==3?'previa3':'').then(vivo);$('bot').innerHTML='';return r}
+      if(q.k=='inicio')camara('ficha',p.k);
       if(q.k=='invertir')return invertir(p,q);if(q.k=='asamblea')return asambleaUI(p,q);if(q.lista)return lista(p,q);
       base={d:im(q.ic),ti:q.ti,tx:q.tx,h:['terreno','ajeno','puja','trato'].includes(q.k)?escritura(q.i):''};carta();quien(p,`Decide ${p.n}`);
       const va=q.k=='bote'?q.max:0,r=await(q.max!==undefined?desliza(p,{...q,va,ver:{amortiza:'Pagar',bote:'Aportar',prestamo:'Pedir'}[q.k]}):botones(q.ops).then(vivo));limpia();return r},
     async paso(p){if(M.modo()!='todo')camara('ficha',p.k);SON.salto();await M.salta(G,p.k).then(vivo);if(p.pos===meta){M.marca(null);meta=null}},
     async dice(p,t,s){anota(t);if(/^La Banca le cobra/.test(t))camara('banca');pinta();SON[s]?.();await espera(mio(p)?650:800)},
-    async aviso(p,ti,tx,s,ic){M.marca(null);anota(tx.split('. ')[0].replace(/\.$/,'')+'.');SON[s]?.();await muestra(p,{d:ic?im(ic):cara(p.a),ti,tx,cl:s},1900)},
+    async aviso(p,ti,tx,s,ic){M.marca(null);anota(tx.split('. ')[0].replace(/\.$/,'')+'.');SON[s]?.();await muestra(p,{d:ic?im(ic):cara(p.a),ti,tx,cl:s},/^Empieza /.test(ti)?3600:1900)},
     async tarjeta(p,c,w){M.marca(null);anota(`${CAS.find(x=>x.t==w).n} para ${p.n}: ${c.n}.`);suena([500,0,.05],[700,.12,.06],[900,.3,.08]);quien(p,`${p.n} saca una tarjeta`);if(p.cpu||!mio(p))$('bot').innerHTML='';await M.saca(w);vivo();if(yo!=vida)return nunca();await muestra(p,{d:im(w),ti:c.n,tx:c.d,ef:(mio(p)?'':`${p.n}: `)+c.e,cl:w},2700)}
   };
   return io}
