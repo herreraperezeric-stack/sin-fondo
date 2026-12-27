@@ -126,6 +126,7 @@ dialog>div{padding:16px 18px 20px;display:flex;flex-direction:column;gap:12px}di
 #noms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}#noms label{display:flex;align-items:center;gap:7px}#noms .ca{width:40px;height:40px}#noms input{width:100%;height:46px;border:2px solid #d8b9ab;border-radius:10px;padding:0 9px;font-size:16px;font-weight:600;background:#fff}
 #final>div{align-items:center;text-align:center;padding:14px 16px 18px;gap:10px}#quienG{display:flex}#quienG .ca{width:104px;height:104px;margin:0 -8px}#quienG>img{width:130px}
 #tabla{width:100%;display:grid;gap:6px}#tabla div{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:8px;align-items:center;text-align:start;background:#fff;border-radius:12px;padding:4px 10px 4px 5px;line-height:1.2}#tabla .ca{width:38px;height:38px}#tabla b{color:var(--rojo)}
+#tarj{display:grid;gap:7px}#tarj summary{display:flex;align-items:center;gap:8px;min-height:48px;cursor:pointer;background:#fff;border-radius:12px;padding:2px 12px 2px 6px}#tarj summary img{width:42px;height:42px}#tarj ul{margin:8px 0 4px;padding-left:20px;line-height:1.4}#tarj li{margin-bottom:4px}
 </style>
 <dialog id="reglas"><div>
   <h2>Reglas y ajustes</h2>
@@ -141,6 +142,7 @@ dialog>div{padding:16px 18px 20px;display:flex;flex-direction:column;gap:12px}di
   <section><h3>Deuda</h3><p>Se pide de a $1,000 y paga 10% cada vez que pasas por la Banca; ahí también puedes achicarla. Al llegar a $10,000 hay devaluación: vas a la Banca y tiras tres dados. A los $20,000, cuatro. El tope es $30,000. Si no puedes pagar algo y ya no te prestan, se remata una propiedad a partir de la mitad de lo invertido.</p></section>
   <section><h3>Monopolio</h3><p>Al caer en un terreno ajeno puedes quedártelo: le pagas al dueño todo lo invertido y $2,000 de impuesto a la Banca. Si es parte de una cadena, el impuesto es $4,000 y puedes llevarte uno o todos.</p></section>
   <section><h3>Equipos</h3><p>Cuando alguien cae en la Asamblea del Sur, todos pueden unirse en parejas o tríos, comprarse terrenos o regalarse dinero. El equipo comparte efectivo, lingotes y propiedades; cada quien sigue con su ficha y su deuda.</p></section>
+  <section><h3>Las tarjetas</h3><div id="tarj"></div></section>
   <section><h3>Casillas especiales</h3><div id="casi"></div></section>
 
 </div></dialog>
@@ -171,7 +173,7 @@ const COLOR = { nar: 'naranja', ver: 'verde', ama: 'amarillo', cel: 'celeste', l
 const CAS = Array(40);
 [[1, 0], [2, 1], [3, 2], [5, 5], [6, 6], [7, 7], [9, 3], [11, 4], [13, 8], [14, 9], [15, 10], [17, 11]].forEach(([c, p]) => CAS[c] = { t: 'sur', p, n: PROD[p].n, i: PROD[p].i });
 [[21, 0], [22, 1], [23, 2], [25, 5], [26, 6], [27, 7], [29, 3], [31, 4], [33, 8], [34, 9], [35, 10], [37, 11]].forEach(([c, p]) => CAS[c] = { t: 'norte', p, n: PROD[p].m, i: PROD[p].im });
-Object.entries({ 0: ['asamblea', 'Asamblea del Sur'], 4: ['mano', 'Mano amiga'], 16: ['mano', 'Mano amiga'], 36: ['mano', 'Mano amiga'], 8: ['letra', 'Letra chica'], 19: ['letra', 'Letra chica'], 28: ['letra', 'Letra chica'], 10: ['oferta', 'Mitad de precio'], 12: ['fuga', 'Fuga de capitales'], 18: ['golpe', 'Golpe de Estado'], 20: ['barrera', 'Barrera aduanera'], 24: ['industria', 'Industrialización'], 30: ['ayuda', 'Ayuda en camino'], 32: ['espejo', 'Oro por espejitos'], 38: ['nopago', 'Hoy no se paga'], 39: ['banca', 'La Banca'] }).forEach(([c, [t, n]]) => CAS[c] = { t, n, i: t });
+Object.entries({ 0: ['asamblea', 'Asamblea del Sur'], 4: ['mano', 'Solidaridad'], 16: ['mano', 'Solidaridad'], 36: ['mano', 'Solidaridad'], 8: ['letra', 'Condiciones'], 19: ['letra', 'Condiciones'], 28: ['letra', 'Condiciones'], 10: ['oferta', 'Mitad de precio'], 12: ['fuga', 'Fuga de capitales'], 18: ['golpe', 'Golpe de Estado'], 20: ['barrera', 'Barrera aduanera'], 24: ['industria', 'Industrialización'], 30: ['ayuda', 'Ayuda en camino'], 32: ['espejo', 'Oro por espejitos'], 38: ['nopago', 'Hoy no se paga'], 39: ['banca', 'La Banca'] }).forEach(([c, [t, n]]) => CAS[c] = { t, n, i: t });
 const BANCA = 39, TOPE = 30000;
 const casN = p => CAS.findIndex(c => c.t == 'norte' && c.p == p), casS = p => CAS.findIndex(c => c.t == 'sur' && c.p == p);
 const $m = x => '$' + String(Math.round(x)).replace(/\B(?=(\d{3})+$)/g, ',');
@@ -366,7 +368,7 @@ async function cae(G, p, io) {
     else if (m && !G.barr && puedeCobrar(G, o)) { const y = renta(G, i, 'mul'); await paga(G, p, y, io, { oro: true, a: o }); await io.dice(p, `${p.n} compra ${x.m}: ${$m(y)} para ${equipo(G, o)}.`, 'cobro') }
     else { await paga(G, p, v, io, { oro: true }); await io.dice(p, `${p.n} compra ${x.m} y paga ${$m(v)} a la Banca.`, 'pago') }
   } else if (c.t == 'mano') await saca(G, p, 'mano', io);
-  else if (c.t == 'letra') { if (p.deuda > 0) await saca(G, p, 'letra', io); else await io.aviso(p, 'Letra chica', `${p.n} no le debe nada a la Banca, así que no hay nada que firmar.`, 'bien', 'letra') }
+  else if (c.t == 'letra') { if (p.deuda > 0) await saca(G, p, 'letra', io); else await io.aviso(p, 'Condiciones', `${p.n} no le debe nada a la Banca, así que no saca tarjeta.`, 'bien', 'letra') }
   else if (c.t == 'oferta') { if (tierras(G, p.e).some(i => precio(G, i, 'nat') !== null || precio(G, i, 'mul') !== null)) await invierte(G, p, true, io); else await io.aviso(p, 'Mitad de precio', `${p.n} no tiene dónde construir todavía.`, '', 'oferta') }
   else if (c.t == 'fuga') {
     if (p.eFuga) { p.eFuga = false; await io.aviso(p, 'Fuga de capitales', `${p.n} usa su resguardo y la maleta no se abre.`, 'bien', 'fuga') }
@@ -645,8 +647,8 @@ const Mesa3D = (() => {
     // Sur: cordillera, campos, casas y palmeras
     [[-2.7, 1.35, .75, 1.5], [-1.9, .95, .55, 1.05], [-3.05, 2.35, .5, .95], [-2.3, 2.05, .42, .7]].forEach(([x, z, w, h], i) => q.cono(w, h, i % 2 ? '#8d4a63' : '#7a3b57', x, y, z, { s: 7, ry: i }).cono(w * .4, h * .4, '#ffffff', x, y + h * .605, z, { s: 7, ry: i }));
     for (let k = 0; k < 6; k++) q.caja(1.35, .07, .13, k % 2 ? VE : '#86bf4a', -2.5, y, 3.5 + k * .3, { r: .03 });
-    [[2.45, 4.3, RO], [2.95, 4.8, AM], [2.05, 4.95, CR], [2.9, 3.7, '#3fb4a8'], [.2, 5, '#ec7fa8'], [-.7, 5.05, AM]].forEach(([x, z, c], i) => q.caja(.36, .26, .3, c, x, y, z, { r: .015, ry: i * .3 }).silueta('tejado', [[-.22, 0], [.22, 0], [0, .19]], .32, ['#8f2f3a', '#7a3b57', '#a8402c'][i % 3], x + Math.sin(i * .3) * -.17, y + .265, z + Math.cos(i * .3) * -.17, { ry: i * .3 }).bloque(.08, .13, .02, K, x + Math.sin(i * .3) * .15, y, z + Math.cos(i * .3) * .15, { ry: i * .3 }));
-    [[2.7, 1.8], [3.05, 2.5], [2.35, 2.95], [1.9, 1.15], [-1.5, 5], [1.3, 4.75]].forEach(([x, z], i) => { const t = .12 * (i % 2 ? 1 : -1); q.cil(.03, .055, .62, '#a9713f', x, y, z, { rz: t, s: 8 }); for (let k = 0; k < 6; k++) { const a = k / 6 * TAU + i; q.esf(.27, k % 2 ? VE : '#56b04f', x - t * .31 + Math.cos(a) * .17, y + .6, z + Math.sin(a) * .17, { sx: 1, sy: .13, sz: .3, ry: -a, rz: -.35, or: 'YXZ', s: 8 }) } q.esf(.045, MA, x - t * .3, y + .57, z + .05, { s: 7 }) });
+    [[2.45, 4.3, RO], [2.95, 4.8, AM], [2.05, 4.95, CR], [2.9, 3.7, '#3fb4a8']].forEach(([x, z, c], i) => q.caja(.36, .26, .3, c, x, y, z, { r: .015, ry: i * .3 }).silueta('tejado', [[-.22, 0], [.22, 0], [0, .19]], .32, ['#8f2f3a', '#7a3b57', '#a8402c'][i % 3], x + Math.sin(i * .3) * -.17, y + .265, z + Math.cos(i * .3) * -.17, { ry: i * .3 }).bloque(.08, .13, .02, K, x + Math.sin(i * .3) * .15, y, z + Math.cos(i * .3) * .15, { ry: i * .3 }));
+    [[2.7, 1.8], [3.05, 2.5], [2.35, 2.95], [1.9, 1.15]].forEach(([x, z], i) => { const t = .12 * (i % 2 ? 1 : -1); q.cil(.03, .055, .62, '#a9713f', x, y, z, { rz: t, s: 8 }); for (let k = 0; k < 6; k++) { const a = k / 6 * TAU + i; q.esf(.27, k % 2 ? VE : '#56b04f', x - t * .31 + Math.cos(a) * .17, y + .6, z + Math.sin(a) * .17, { sx: 1, sy: .13, sz: .3, ry: -a, rz: -.35, or: 'YXZ', s: 8 }) } q.esf(.045, MA, x - t * .3, y + .57, z + .05, { s: 7 }) });
     [[-2.3, 4.25, 1.05, .95], [2.4, 2.3, 1, 1.1], [2.35, 4.5, .95, .75], [-1.2, 1.2, .5, .4], [.1, 4.85, .9, .45]].forEach(([x, z, a, b]) => q.cil(1, 1, .012, '#8a9a45', x, y - .004, z, { sx: a, sz: b, s: 26 }));
     // plaza donde ruedan los dados
     q.cil(1.5, 1.56, .03, '#f0c08a', 0, .125, 2.55, { s: 40 }).toro(1.42, .022, '#c9622b', 0, .16, 2.55, { rx: Math.PI / 2 }).cil(.5, .5, .012, '#e3a565', 0, .152, 2.55, { s: 30 });
@@ -655,6 +657,20 @@ const Mesa3D = (() => {
     // sobre la mesa: billetes y oro
     for (let k = 0; k < 7; k++) q.bloque(1.3, .05, .7, ['#7fbf8a', '#8fb7e8', '#f0a08a'][k % 3], -5.9 + (k % 2) * .05, -.42 + k * .05, 1.5, { ry: .12 * Math.sin(k * 2) });
     for (let k = 0; k < 6; k++) lingote(q, AM, 5.9 + (k % 3 - 1) * .75, -.42 + (k > 2 ? .26 : 0), -1.5 + (k > 2 ? .1 : 0), .05, 2.4);
+  }
+  /* mazos de Solidaridad y Condiciones */
+  const MAZO = { mano: { x: 0, z: 4.78, ry: .1, c: '#f2705f', o: '#b93a30', n: 'Solidaridad', t: 21 }, letra: { x: .95, z: -1.72, ry: -.12, c: '#5670cf', o: '#2c3f94', n: 'Condiciones', t: 17 } }, AC = .78, LC = 1.02; let mazos = [];
+  function mazo(k) {
+    const d = MAZO[k], g = new T.Group(), q = new Pz(), h = .012 * d.t; for (let i = 0; i < d.t; i++) q.bloque(AC, .0095, LC, i % 2 ? '#fff6ea' : '#e4d3c4', Math.sin(i * 1.7) * .008, i * .012, Math.cos(i * 2.3) * .008, { ry: Math.sin(i * 3.1) * .012 }); q.caja(AC + .16, .03, LC + .16, d.o, 0, -.035, 0, { r: .012 }); g.add(malla(q.geo()));
+    const pinta = (frente, im) => t => { t.fillStyle = frente ? '#fff6ea' : d.c; t.fillRect(0, 0, 312, 408); t.strokeStyle = frente ? d.c : '#ffffffd0'; t.lineWidth = 8; t.strokeRect(18, 18, 276, 372); if (im) t.drawImage(im, 66, frente ? 100 : 74, 180, 180); t.textAlign = 'center'; t.fillStyle = frente ? d.o : '#ffffff'; let z = 48; do t.font = `700 ${z}px "Asap Condensed",Asap,sans-serif`; while (t.measureText(d.n).width > 250 && --z > 20); t.fillText(d.n, 156, frente ? 340 : 330) };
+    const tx = [0, 1].map(f => lienzo(312, 408, pinta(f))), im = new Image(); im.onload = () => { tx.forEach((t, f) => { pinta(f, im)(t.c.getContext('2d')); t.needsUpdate = true }); sucio = 3 }; im.src = foto(k); document.fonts?.load('700 40px "Asap Condensed"').then(() => im.complete && im.onload(), () => { });
+    d.m = tx.map(t => new T.MeshStandardMaterial({ map: t, roughness: .6, envMapIntensity: .3 })); const cara = new T.PlaneGeometry(AC, LC), tapa = malla(cara, d.m[0], false); tapa.rotation.x = -Math.PI / 2; tapa.position.y = h + .003; g.add(tapa);
+    const v = new T.Group(), a = malla(cara, d.m[1], true, false), b = malla(cara, d.m[0], true, false); a.position.z = .004; b.rotation.y = Math.PI; b.position.z = -.004; v.add(a, b); v.visible = false; esc.add(v); d.v = v; d.h = h; g.k = k; g.position.set(d.x, .16, d.z); g.rotation.y = d.ry; esc.add(g); mazos.push(g);
+  }
+  async function saca3(k) { // la carta de arriba sube, se da vuelta y queda frente a la cámara
+    const d = MAZO[k], v = d.v, a = V(d.x, .16 + d.h + .02, d.z), qa = new T.Quaternion().setFromEuler(new T.Euler(Math.PI / 2, 0, d.ry)), b = V(0, 0, 0), dir = V(0, 0, 0); v.visible = true;
+    await anima(.85, t => { cam.getWorldDirection(dir); const al = 2 * mitad() * 4, u = V(0, 1, 0).applyQuaternion(cam.quaternion); b.copy(cam.position).addScaledVector(dir, 4).addScaledVector(u, al * .02); v.position.lerpVectors(a, b, t); v.position.y += Math.sin(t * Math.PI) * .8; v.quaternion.copy(qa).slerp(cam.quaternion, t); v.scale.setScalar(1 + t * (al * .34 / LC - 1)) });
+    await anima(.45, () => { cam.getWorldDirection(dir); v.position.copy(cam.position).addScaledVector(dir, 4); v.quaternion.copy(cam.quaternion) }); await anima(.18, t => v.scale.multiplyScalar(1 - t * .35)); v.visible = false; v.scale.setScalar(1);
   }
   function cajaFuerte() {
     banca = new T.Group(); const q = new Pz();
@@ -776,18 +792,18 @@ const Mesa3D = (() => {
     const P = new Map(); let x0, y0, movio, sep;
     c.addEventListener('pointerdown', e => { P.set(e.pointerId, e); c.setPointerCapture?.(e.pointerId); if (P.size == 1) { x0 = e.clientX; y0 = e.clientY; movio = false } else { movio = true; const [a, b] = [...P.values()]; sep = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) } });
     c.addEventListener('pointermove', e => { const a = P.get(e.pointerId); if (!a) return; const dx = e.clientX - a.clientX, dy = e.clientY - a.clientY; P.set(e.pointerId, e); if (Math.hypot(e.clientX - x0, e.clientY - y0) > 8) movio = true; if (!movio) return; if (P.size == 1) { daz = Math.max(-1.1, Math.min(1.1, daz - dx * .006)); del = Math.max(-.8, Math.min(.5, del + dy * .005)) } else { const [p, q] = [...P.values()], s = Math.hypot(p.clientX - q.clientX, p.clientY - q.clientY); dz = Math.max(.35, Math.min(1.8, dz * sep / s)); sep = s } sucio = 2 });
-    const suelta = e => { if (!P.delete(e.pointerId) || movio || P.size || e.type == 'pointercancel') return; const b = c.getBoundingClientRect(), rc = new T.Raycaster(); rc.setFromCamera(new T.Vector2((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2), cam); const t = rc.intersectObject(topes)[0], k = rc.intersectObject(banca, true)[0]; toca?.(k && (!t || k.distance < t.distance) ? 39 : t ? Math.floor(t.faceIndex / 2) : null) };
+    const suelta = e => { if (!P.delete(e.pointerId) || movio || P.size || e.type == 'pointercancel') return; const b = c.getBoundingClientRect(), rc = new T.Raycaster(); rc.setFromCamera(new T.Vector2((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2), cam); const t = rc.intersectObject(topes)[0], k = rc.intersectObject(banca, true)[0], z = rc.intersectObjects(mazos, true)[0]; if (z && (!t || z.distance < t.distance)) return toca?.(z.object.parent.k == 'mano' ? 4 : 8); toca?.(k && (!t || k.distance < t.distance) ? 39 : t ? Math.floor(t.faceIndex / 2) : null) };
     c.addEventListener('pointerup', suelta); c.addEventListener('pointercancel', suelta); c.addEventListener('wheel', e => { e.preventDefault(); dz = Math.max(.35, Math.min(1.8, dz * (1 + e.deltaY * .001))); sucio = 2 }, { passive: false });
   }
   function inicia(c) {
     r = new T.WebGLRenderer({ canvas: c, antialias: true, powerPreference: 'high-performance' }); pr = Math.min(devicePixelRatio || 1, 2); r.setPixelRatio(pr); r.outputEncoding = T.sRGBEncoding; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true;
     esc = new T.Scene(); esc.background = new T.Color('#4a1a24'); esc.fog = new T.Fog(lin('#4a1a24'), 24, 62); cam = new T.PerspectiveCamera(40, 1, .5, 120); esc.environment = entorno(); mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .5, envMapIntensity: .42 });
     esc.add(new T.HemisphereLight(lin('#fff1e0'), lin('#7a4a5a'), .4)); sol = new T.DirectionalLight(lin('#ffeed8'), .78); sol.position.set(-6, 13, 7); sol.castShadow = true; Object.assign(sol.shadow.camera, { left: -sombra, right: sombra, top: sombra, bottom: -sombra, near: 2, far: 34 }); sol.shadow.mapSize.set(2048, 2048); sol.shadow.bias = -.0006; sol.shadow.normalBias = .02; sol.shadow.radius = 3; esc.add(sol);
-    mesa(); tablero(); cajaFuerte(); tasa(10);
+    mesa(); tablero(); cajaFuerte(); mazo('mano'); mazo('letra'); tasa(10);
     haz = new T.Group(); const a = new T.Mesh(new T.TorusGeometry(.52, .035, 8, 40), new T.MeshBasicMaterial({ color: lin(AM) })); a.rotation.x = Math.PI / 2; a.position.y = .03; const b = new T.Mesh(new T.CylinderGeometry(.46, .5, 1.5, 30, 1, true), new T.MeshBasicMaterial({ color: lin('#ffd76a'), transparent: true, opacity: .28, side: T.DoubleSide, depthWrite: false })); b.position.y = .75; haz.add(a, b); haz.visible = false; esc.add(haz);
     dedos(c); mide(); hueco(0, 0, W, H); Object.assign(vl, libre); new ResizeObserver(() => { mide(); R3.alMedir?.() }).observe(c); requestAnimationFrame(cuadro);
   }
-  return Object.assign(R3, { inicia, partida, estado, salta, tira, guarda, monedas, marca, camara, hueco, foto, alTocar: f => toca = f, veloz: v => vel = v, modo: () => modo, render: () => { r.shadowMap.needsUpdate = true; r.render(esc, cam) }, mueve, info: () => r.info.render });
+  return Object.assign(R3, { inicia, partida, estado, salta, tira, saca: saca3, guarda, monedas, marca, camara, hueco, foto, alTocar: f => toca = f, veloz: v => vel = v, modo: () => modo, render: () => { r.shadowMap.needsUpdate = true; r.render(esc, cam) }, mueve, info: () => r.info.render });
 })();
 
 
@@ -1071,7 +1087,7 @@ const camara=(m,k=null)=>{M.camara(fija?'todo':m,k);$('ver').textContent=M.modo(
 $('ver').onclick=()=>{fija=M.modo()!='todo';pon('sinfondo-cam',fija?'1':'0');if(fija)camara('todo');else camara('ficha',G.t)};
 
 /* ---------- Tarjetas de información ---------- */
-const NOMBRE={asamblea:'Equipos y tratos entre todos.',mano:'Sacas una tarjeta. Aquí casi siempre son buenas noticias.',letra:'Si le debes algo a la Banca, sacas una tarjeta. Conviene respirar hondo.',oferta:'Inviertes a mitad de precio en los terrenos que ya tienes.',fuga:'Un dado: pagas $1,000 por cada punto. No acepta lingotes.',golpe:'Pierdes todo tu efectivo.',barrera:'Las fábricas del Norte dejan de cobrar hasta que otro caiga aquí o se junten $2,000 entre todos.',industria:'Eliges un terreno libre, con su primera industria gratis. Si no quedan, una industria gratis en los tuyos.',ayuda:'Te aprueban $10,000. Llegan $50.',espejo:'Cada jugador entrega un lingote.',nopago:'No pagas intereses la próxima vez que pases por la Banca.',banca:'Al pasar o caer pagas los intereses y puedes achicar la deuda.'};
+const NOMBRE={asamblea:'Equipos y tratos entre todos.',mano:'Sacas una tarjeta del mazo rojo: regalos y ayudas de países amigos.',letra:'Si tienes deuda, sacas una tarjeta del mazo azul: lo que la Banca te exige. Si no debes nada, no pasa nada.',oferta:'Inviertes a mitad de precio en los terrenos que ya tienes.',fuga:'Un dado: pagas $1,000 por cada punto. No acepta lingotes.',golpe:'Pierdes todo tu efectivo.',barrera:'Las fábricas del Norte dejan de cobrar hasta que otro caiga aquí o se junten $2,000 entre todos.',industria:'Eliges un terreno libre, con su primera industria gratis. Si no quedan, una industria gratis en los tuyos.',ayuda:'Te aprueban $10,000. Llegan $50.',espejo:'Cada jugador entrega un lingote.',nopago:'No pagas intereses la próxima vez que pases por la Banca.',banca:'Al pasar o caer pagas los intereses y puedes achicar la deuda.'};
 function escritura(i){const x=PROD[i],f=w=>[0,1,2].map(k=>`<td>${k<G[w][i]?'✓ ':''}${$m(x[w][k])}</td>`).join('');return `<table class="pre" style="--g:var(--${x.g})"><tr><th class="h" colspan="2">Terreno</th><td class="h" colspan="2">${$m(x.v)}</td></tr><tr><th>Sur</th>${f('nat')}</tr><tr><th>Norte</th>${f('mul')}</tr></table>`}
 function cuenta(i){if(!G)return;if(i===null){if(info){info=null;carta()}else pausa?.();return}const c=CAS[i];if(c.p===undefined)info={d:im(c.i),ti:c.n,tx:NOMBRE[c.t]};
   else{const x=PROD[c.p],o=G.own[c.p],w=c.t=='sur'?'nat':'mul',y=renta(G,c.p,w),v=c.t=='sur'?x.v:x.v*2;
@@ -1139,7 +1155,7 @@ function manos(yo){
     async paso(p){if(M.modo()!='todo')camara('ficha',p.k);SON.salto();await M.salta(G,p.k).then(vivo);if(p.pos===meta){M.marca(null);meta=null}},
     async dice(p,t,s){anota(t);if(/^La Banca le cobra/.test(t))camara('banca');pinta();SON[s]?.();await espera(mio(p)?650:800)},
     async aviso(p,ti,tx,s,ic){M.marca(null);anota(tx.split('. ')[0].replace(/\.$/,'')+'.');SON[s]?.();await muestra(p,{d:ic?im(ic):cara(p.a),ti,tx,cl:s},1900)},
-    async tarjeta(p,c,w){M.marca(null);anota(`${CAS.find(x=>x.t==w).n} para ${p.n}: ${c.n}.`);suena([700,0,.05],[900,.06,.08]);await muestra(p,{d:im(w),ti:c.n,tx:c.d,ef:(mio(p)?'':`${p.n}: `)+c.e,cl:w},2700)}
+    async tarjeta(p,c,w){M.marca(null);anota(`${CAS.find(x=>x.t==w).n} para ${p.n}: ${c.n}.`);suena([500,0,.05],[700,.12,.06],[900,.3,.08]);quien(p,`${p.n} saca una tarjeta`);if(p.cpu||!mio(p))$('bot').innerHTML='';await M.saca(w);vivo();if(yo!=vida)return nunca();await muestra(p,{d:im(w),ti:c.n,tx:c.d,ef:(mio(p)?'':`${p.n}: `)+c.e,cl:w},2700)}
   };
   return io}
 function fin(){M.marca(null);M.camara('banca');const f=G.fin,b=f.e===null;$('quienG').innerHTML=b?im('banca'):socios(G,f.e).map(p=>cara(p.a)).join('');
@@ -1152,13 +1168,13 @@ function fin(){M.marca(null);M.camara('banca');const f=G.fin,b=f.e===null;$('qui
 /* ---------- Menú ---------- */
 function ajustes(){$('son').textContent=sonido?'Sonido: sí':'Sonido: no';$('vel').textContent=rapido?'Máquina: rápida':'Máquina: tranquila';M.veloz(rapido?1.9:1)}
 sonido=lee('sinfondo-son')!='0';rapido=lee('sinfondo-vel')=='1';fija=lee('sinfondo-cam')=='1';
-$('menu').onclick=()=>{$('invita').hidden=!enlinea();$('otra').textContent=enlinea()?Sala.anfitrion?'Volver a la sala':'Salir de la sala':'Nueva partida';if(!$('casi').childElementCount)$('casi').innerHTML=Object.keys(NOMBRE).map(t=>`<div>${im(t)}<span><b>${CAS.find(c=>c.t==t).n}.</b> ${NOMBRE[t]}</span></div>`).join('');$('reglas').showModal();$('reglas').scrollTop=0};$('cerrar').onclick=()=>$('reglas').close();
+$('menu').onclick=()=>{$('invita').hidden=!enlinea();$('otra').textContent=enlinea()?Sala.anfitrion?'Volver a la sala':'Salir de la sala':'Nueva partida';if(!$('casi').childElementCount)$('casi').innerHTML=Object.keys(NOMBRE).map(t=>`<div>${im(t)}<span><b>${CAS.find(c=>c.t==t).n}.</b> ${NOMBRE[t]}</span></div>`).join('');if(!$('tarj').childElementCount)$('tarj').innerHTML=[['mano','Solidaridad',MANO],['letra','Condiciones',LETRA]].map(([k,n,l])=>`<details><summary>${im(k)}<b>${n}</b> ${l.length} tarjetas</summary><ul>${l.map(x=>`<li><b>${esc(x.n)}.</b> ${esc(x.e=='Tú decides.'?'Cobras $10,000 si prometes no asociarte con nadie.':x.e)}</li>`).join('')}</ul></details>`).join('');$('reglas').showModal();$('reglas').scrollTop=0};$('cerrar').onclick=()=>$('reglas').close();
 $('son').onclick=()=>{sonido=!sonido;pon('sinfondo-son',+sonido+'');ajustes()};$('vel').onclick=()=>{rapido=!rapido;pon('sinfondo-vel',+rapido+'');ajustes()};
 $('otra').onclick=()=>{$('reglas').close();deja()};$('cambiar').onclick=()=>{$('final').close();deja()};$('invita').onclick=comparte;$('rev').onclick=empieza;
 $('final').oncancel=e=>{e.preventDefault();$('final').close();deja()};
 
 /* sin 3D (teléfonos o navegadores muy viejos) el juego sigue con las tarjetas */
-function sencilla(){let m='';const e=t=>()=>new Promise(o=>setTimeout(o,t)),n=()=>{};return{partida:n,estado:n,salta:e(90),tira:e(500),guarda:n,monedas:n,marca:n,camara(x){m=x},hueco:n,foto:()=>'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==',alTocar:n,veloz:n,modo:()=>m,mueve:n}}
+function sencilla(){let m='';const e=t=>()=>new Promise(o=>setTimeout(o,t)),n=()=>{};return{partida:n,estado:n,salta:e(90),tira:e(500),saca:e(300),guarda:n,monedas:n,marca:n,camara(x){m=x},hueco:n,foto:()=>'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==',alTocar:n,veloz:n,modo:()=>m,mueve:n}}
 try{M.inicia($('lienzo'))}catch(e){console.error(e);M=sencilla();$('ver').hidden=true;$('que').textContent='Este navegador no puede mostrar la mesa en 3D, pero igual puedes jugar con las tarjetas.'}
 self.mesa3d=M;
 {
