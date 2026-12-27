@@ -792,7 +792,7 @@ const Mesa3D = (() => {
 
 
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
-const PAIS=['Cobaltia','Palmarena','Altiplana','Marimbia','Coralia','Brumaya'],M=Mesa3D;self.mesa3d=M;
+const PAIS=['Cobaltia','Palmarena','Altiplana','Marimbia','Coralia','Brumaya'];let M=Mesa3D;
 const im=k=>k&&(OBJ[k]||/^@[0-5]$/.test(k))?`<img src="${M.foto(k)}" alt="">`:'',cara=(a,c='')=>`<span class="ca ${c}" style="background:${FON[a]}">${im('@'+a)}</span>`;
 
 /* ---------- Portada ---------- */
@@ -800,21 +800,62 @@ let G=null,vida=0,guardado=null,sonido=true,rapido=false,fija=false,pausa=null,i
 const lee=k=>{try{return localStorage.getItem(k)}catch{return null}},pon=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}};
 const SEIS=[0,1,2,3,4,5],TIPO={p:'Persona',m:'Máquina',v:'Nadie'};let mesa={m:true,s:PAIS.map((n,i)=>[n,'pmmvvv'[i]])};
 try{const c=JSON.parse(lee('sinfondo-ns-mesa')||'null');if(c?.s?.length==6)mesa=c}catch{}
+/* ---------- Relevo ----------
+   Cuando dos teléfonos no logran hablarse directo, los mensajes pasan por un servidor público de MQTT.
+   Van cifrados con una llave que sale del código de la sala. */
+const Relevo = (() => {
+  const SERV = self.SF_RELEVO || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'], E = new TextEncoder(), D = new TextDecoder();
+  const une = (...a) => { const r = new Uint8Array(a.reduce((s, x) => s + x.length, 0)); let i = 0; for (const x of a) { r.set(x, i); i += x.length } return r };
+  const txt = s => { const b = E.encode(s); return une([b.length >> 8, b.length & 255], b) }, paq = (t, c) => { const l = []; let n = c.length; do { let b = n % 128; n = n >> 7; if (n) b |= 128; l.push(b) } while (n); return une([t], l, c) };
+  /* cliente mínimo de MQTT 3.1.1: conectar, escuchar un tema y publicar */
+  function mqtt(url, tema, oye, listo, cae) {
+    let w, vivo = false, muerto = false, buf = new Uint8Array(0), late; const fin = () => { if (muerto) return; muerto = true; clearInterval(late); try { w.close() } catch { } cae?.() };
+    try { w = new WebSocket(url, 'mqtt') } catch { setTimeout(fin); return { cierra: fin, publica() { }, vivo: () => false } }
+    w.binaryType = 'arraybuffer'; const lim = setTimeout(() => vivo || fin(), 9000);
+    w.onopen = () => w.send(paq(0x10, une(txt('MQTT'), [4, 2, 0, 40], txt('sf' + Math.random().toString(36).slice(2, 14))))); w.onclose = w.onerror = fin;
+    w.onmessage = e => {
+      buf = une(buf, new Uint8Array(e.data));
+      for (; ;) {
+        let i = 1, n = 0, m = 1, b; if (buf.length < 2) return; do { if (i >= buf.length) return; b = buf[i++]; n += (b & 127) * m; m *= 128 } while (b & 128); if (buf.length < i + n) return;
+        const t = buf[0] >> 4, c = buf.slice(i, i + n); buf = buf.slice(i + n);
+        if (t == 2) { if (c[1]) return fin(); w.send(paq(0x82, une([0, 1], txt(tema), [0]))) } else if (t == 9) { vivo = true; clearTimeout(lim); late = setInterval(() => w.readyState == 1 && w.send(new Uint8Array([0xc0, 0])), 25000); listo?.() } else if (t == 3) { const k = c[0] << 8 | c[1]; oye(c.slice(2 + k)) }
+      }
+    };
+    return { publica: (a, x) => { if (vivo && w.readyState == 1) w.send(paq(0x30, une(txt(a), x))) }, cierra: () => { cae = null; fin() }, vivo: () => vivo && !muerto };
+  }
+  async function llave(cod) { // tema y llave salen del código
+    const b = await crypto.subtle.importKey('raw', E.encode('sinfondo-ns/' + cod), 'PBKDF2', false, ['deriveBits']), k = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: E.encode('norte y sur'), iterations: 60000 }, b, 384));
+    const aes = await crypto.subtle.importKey('raw', k.slice(0, 32), 'AES-GCM', false, ['encrypt', 'decrypt']); return { tema: 'sfns/' + [...k.slice(32)].map(x => x.toString(16).padStart(2, '0')).join(''),
+      cifra: async m => { const iv = crypto.getRandomValues(new Uint8Array(12)); return une(iv, new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aes, E.encode(JSON.stringify(m))))) }, abre: async b => JSON.parse(D.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, aes, b.slice(12)))) };
+  }
+  /* una conexión con la misma forma que las de PeerJS; en fila, para que nada llegue desordenado */
+  function hilo(publica) { const o = {}, c = { open: true, relevo: true, on(e, f) { o[e] = f }, da(e, x) { o[e]?.(x) }, send(m) { publica(m) }, close() { if (!c.open) return; c.open = false; o.close?.() } }; return c }
+  const fila = f => { let p = Promise.resolve(); return x => { p = p.then(() => f(x)).catch(() => { }) } };
+  function anfitrion(cod, llega, listo) {
+    let vivo = true, cl = []; const hilos = new Map(); llave(cod).then(K => {
+      if (!vivo) return; SERV.forEach((u, s) => { const abre = () => { if (!vivo) return; const q = cl[s] = mqtt(u, K.tema + '/h', fila(async b => { const { g, m } = await K.abre(b); if (typeof g != 'string' || !/^[a-z0-9]{6,20}$/.test(g)) return; const id = s + g; let c = hilos.get(id); if (!c?.open) { if (m?.t != 'hola') return; c = hilo(fila(async x => cl[s]?.publica(K.tema + '/' + g, await K.cifra(x)))); hilos.set(id, c); llega(c) } c.da('data', m) }), () => listo?.(), () => vivo && setTimeout(abre, 5000)) }; abre() });
+    }); return () => { vivo = false; setTimeout(() => cl.forEach(q => q?.cierra()), 400) };
+  }
+  function invitado(cod, s, listo) { const g = Math.random().toString(36).slice(2, 12).padEnd(8, '0'), c = hilo(() => { }); let q; c.open = false; llave(cod).then(K => { if (c.cerrado) return; q = mqtt(SERV[s], K.tema + '/' + g, fila(async b => c.da('data', await K.abre(b))), () => { c.open = true; listo(c) }, () => { c.open = false; c.da('close') }); c.send = fila(async m => q.publica(K.tema + '/h', await K.cifra({ g, m }))) }); c.close = () => { c.cerrado = true; const a = c.open; c.open = false; setTimeout(() => q?.cierra(), 300); if (a) c.da('close') }; return c }
+  return { anfitrion, invitado, cuantos: SERV.length };
+})();
+
 /* ---------- Sala en línea ----------
    El teléfono del anfitrión lleva la partida. Los demás reciben lo que va pasando, lo muestran y mandan sus decisiones.
-   La conexión es directa entre teléfonos (WebRTC con PeerJS). SF_PEER permite usar un servidor de encuentro propio. */
+   La conexión es directa entre teléfonos (WebRTC con PeerJS) y, si alguna red no la deja pasar, va por el relevo. SF_PEER permite usar un servidor de encuentro propio. */
 const Sala = (() => {
   const S = {}, PRE = 'sinfondo-ns-', LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', opc = self.SF_PEER || {};
   const alAzar = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), x => LETRAS[x % LETRAS.length]).join('');
   let tok = lee('sinfondo-ns-yo'); if (!tok) { tok = alAzar(20); pon('sinfondo-ns-yo', tok) }
-  let peer = null, sala = null, vista = null, con = new Map(), alHost = null, ultHost = 0, reloj = null, pend = null, nq = 0, corte = 0, intento = null;
+  let peer = null, sala = null, vista = null, con = new Map(), alHost = null, ultHost = 0, reloj = null, pend = null, finRelevo = null, nq = 0, corte = 0, intento = null;
   S.anfitrion = false; S.vista = () => vista; S.activa = () => !!vista;
   const nombre = s => String(s ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 11);
 
-  function cierra() { corte++; clearInterval(reloj); clearTimeout(intento); peer?.destroy(); peer = alHost = sala = vista = pend = null; con = new Map(); S.anfitrion = false }
+  function cierra() { corte++; clearInterval(reloj); clearTimeout(intento); finRelevo?.(); finRelevo = null; peer?.destroy(); peer = alHost = sala = vista = pend = null; con = new Map(); S.anfitrion = false }
   S.sal = () => { if (alHost?.open) alHost.send({ t: 'chau' }); if (S.anfitrion) S.todos({ t: 'fuera' }); const p = peer; peer = null; setTimeout(() => p?.destroy(), 300); cierra(); pon('sinfondo-ns-sala', null); pon('sinfondo-ns-cod', null) };
 
   /* ----- Anfitrión ----- */
+  S.modo = () => alHost?.relevo ? 'relevo' : 'directo';
   const publica = t => ({ cod: sala.cod, mono: sala.mono, maq: sala.maq, jugando: sala.jugando, host: sala.sillas.findIndex(s => s?.tok == tok), mia: sala.sillas.findIndex(s => s?.tok == t), sillas: sala.sillas.map(s => s && { n: s.n, vivo: s.vivo }) });
   S.avisa = () => { if (!sala) return; vista = publica(tok); for (const [t, x] of con) if (x.c.open) x.c.send({ t: 'sala', s: publica(t) }); S.guarda(); S.alCambiar?.() };
   S.guarda = g => { if (!sala) return; if (g !== undefined) sala.G = g; pon('sinfondo-ns-sala', JSON.stringify(sala)) };
@@ -847,17 +888,18 @@ const Sala = (() => {
   S.crea = (n, vieja) => new Promise((ok, mal) => {
     cierra(); const yo = corte; S.anfitrion = true; let hecho = false, veces = 0; sala = vieja || { cod: alAzar(5), mono: true, maq: 1, jugando: false, sillas: [{ tok, n: nombre(n), vivo: true }, null, null, null, null, null], G: null };
     sala.sillas.forEach(s => { if (s) s.vivo = s.tok == tok });
+    const listo = () => { if (yo != corte || hecho) return; hecho = true; S.avisa(); ok() }, relevo = () => { if (yo != corte || finRelevo) return; finRelevo = Relevo.anfitrion(sala.cod, llega, listo) };
     const abre = () => {
       peer = new Peer(PRE + sala.cod, opc); const este = peer;
-      este.on('open', () => { if (yo != corte || hecho) return; hecho = true; S.avisa(); ok() }); este.on('connection', llega);
+      este.on('open', () => { if (yo != corte) return; listo(); relevo() }); este.on('connection', llega);
       este.on('disconnected', () => { if (yo == corte && !este.destroyed) setTimeout(() => { if (yo == corte && este.disconnected && !este.destroyed) este.reconnect() }, 1500) });
       este.on('error', e => {
         if (yo != corte) return;
         if (e.type == 'unavailable-id') { este.destroy(); if (!vieja) sala.cod = alAzar(5); if (++veces < 25) setTimeout(() => yo == corte && abre(), vieja ? 3000 : 100); else if (!hecho) mal(e); return }
-        if (!hecho && ['network', 'server-error', 'socket-error', 'socket-closed', 'browser-incompatible', 'ssl-unavailable'].includes(e.type)) { cierra(); mal(e) }
+        if (['network', 'server-error', 'socket-error', 'socket-closed', 'browser-incompatible', 'ssl-unavailable'].includes(e.type)) relevo()
       });
     };
-    abre(); reloj = setInterval(() => { S.todos({ t: 'p' }); let c = false; for (const [t, x] of con) { const s = silla(t); if (s?.vivo && Date.now() - x.ult > 14000) { s.vivo = false; s.desde = Date.now(); c = true } } if (!sala.jugando) sala.sillas.forEach((s, i) => { if (s && !s.vivo && s.tok != tok) { s.desde = s.desde || Date.now(); if (Date.now() - s.desde > 30000) { sala.sillas[i] = null; c = true } } else if (s) s.desde = 0 }); if (c) S.avisa() }, 4000);
+    abre(); setTimeout(relevo, vieja ? 500 : 4000); setTimeout(() => { if (yo == corte && !hecho) { cierra(); mal('tiempo') } }, vieja ? 90000 : 18000); reloj = setInterval(() => { S.todos({ t: 'p' }); let c = false; for (const [t, x] of con) { const s = silla(t); if (s?.vivo && Date.now() - x.ult > 14000) { s.vivo = false; s.desde = Date.now(); c = true } } if (!sala.jugando) sala.sillas.forEach((s, i) => { if (s && !s.vivo && s.tok != tok) { s.desde = s.desde || Date.now(); if (Date.now() - s.desde > 30000) { sala.sillas[i] = null; c = true } } else if (s) s.desde = 0 }); if (c) S.avisa() }, 4000);
   });
   S.cambia = f => { f(sala); S.avisa() };
   S.vivo = a => !!sala?.sillas[a]?.vivo;
@@ -866,17 +908,28 @@ const Sala = (() => {
 
   /* ----- Invitado ----- */
   S.entra = (cod, n) => new Promise((ok, mal) => {
-    cierra(); const yo = corte; cod = String(cod).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5); let hecho = false; const t0 = Date.now(); pon('sinfondo-ns-cod', cod);
-    const otra = (ms = 2500) => { if (yo != corte) return; clearTimeout(intento); S.alCaer?.(true); intento = setTimeout(conecta, ms) };
-    const falla = e => { if (yo != corte) return; if (hecho) return otra(); if (e == 'peer-unavailable' || Date.now() - t0 > 20000) { cierra(); mal(e) } else otra(1200) };
+    cierra(); const yo = corte; cod = String(cod).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5); let hecho = false, cand = [], turno = 0, saludo = 0, noEsta = false; pon('sinfondo-ns-cod', cod);
+    const tira = menos => { cand.forEach(c => { if (c != menos) c.close() }); cand = [] };
+    const saluda = c => { // un solo saludo a la vez, para no entrar dos veces
+      if (yo != corte || alHost) return c.close(); if (Date.now() - saludo < 3500) return setTimeout(() => { if (yo == corte && !alHost && c.open) saluda(c) }, 700); saludo = Date.now(); c.send({ t: 'hola', tok, n: nombre(n()) });
+    };
+    const oye = c => {
+      c.on('data', m => {
+        if (yo != corte || !m || typeof m != 'object') return; if (alHost && alHost != c) return; ultHost = Date.now(); if (m.t == 'p') return c.send({ t: 'p' });
+        if (m.t == 'sala') { if (!alHost) { alHost = c; tira(c); clearTimeout(intento) } vista = m.s; if (!hecho) { hecho = true; ok() } S.alCaer?.(false); S.alCambiar?.(); return }
+        if (alHost != c) return; if (m.t == 'fuera') { cierra(); pon('sinfondo-ns-cod', null); S.alCerrar?.(); return } S.alLlegar?.(m);
+      });
+      c.on('close', () => { if (yo == corte && alHost == c) { alHost = null; otra(400) } }); c.on('error', () => { });
+    };
+    const directo = () => { if (yo != corte || alHost || !peer || peer.destroyed || !peer.open) return; const c = peer.connect(PRE + cod, { reliable: true, serialization: 'json' }); if (!c) return; cand.push(c); oye(c); c.on('open', () => saluda(c)) };
+    const relevo = () => { if (yo != corte || alHost) return; for (let s = 0; s < Relevo.cuantos; s++) { const c = Relevo.invitado(cod, s, saluda); cand.push(c); oye(c) } };
+    function otra(ms) { if (yo != corte) return; clearTimeout(intento); if (hecho) S.alCaer?.(true); intento = setTimeout(conecta, ms) }
     function conecta() {
-      if (yo != corte) return; if (!peer || peer.destroyed) { peer = new Peer(opc); const este = peer; este.on('open', conecta); este.on('error', e => { if (yo == corte) { if (!['peer-unavailable', 'webrtc'].includes(e.type)) este.destroy(); falla(e.type) } }); return } if (peer.disconnected) { peer.reconnect(); return otra(1500) }
-      const viejo = alHost; alHost = null; viejo?.close(); const c = peer.connect(PRE + cod, { reliable: true, serialization: 'json' }); alHost = c; ultHost = Date.now(); const lim = setTimeout(() => { if (alHost == c && !c.open) { alHost = null; c.close(); falla('tiempo') } }, 9000);
-      c.on('open', () => { clearTimeout(lim); if (alHost != c) return; ultHost = Date.now(); c.send({ t: 'hola', tok, n: nombre(n()) }) });
-      c.on('data', m => { if (alHost != c || !m || typeof m != 'object') return; ultHost = Date.now(); if (m.t == 'p') return c.send({ t: 'p' }); if (m.t == 'sala') { vista = m.s; if (!hecho) { hecho = true; ok() } S.alCaer?.(false); S.alCambiar?.(); return } if (m.t == 'fuera') { cierra(); pon('sinfondo-ns-cod', null); S.alCerrar?.(); return } S.alLlegar?.(m) });
-      c.on('close', () => { if (alHost == c) { alHost = null; falla('cerrada') } }); c.on('error', () => { });
+      if (yo != corte || alHost) return; tira(); saludo = 0; noEsta = false; const v = ++turno; let sale = false; const pide = () => { if (!sale && v == turno) { sale = true; relevo() } };
+      if (!peer || peer.destroyed) { peer = new Peer(opc); const este = peer; este.on('open', () => v == turno && directo()); este.on('error', e => { if (yo != corte) return; if (e.type == 'peer-unavailable') noEsta = true; else if (e.type != 'webrtc') este.destroy(); pide() }) } else if (peer.disconnected) { peer.reconnect(); setTimeout(directo, 1200) } else directo();
+      setTimeout(pide, 3500); intento = setTimeout(() => { if (yo != corte || alHost) return; if (hecho) return otra(500); const e = noEsta ? 'peer-unavailable' : 'tiempo'; cierra(); mal(e) }, 15000);
     }
-    conecta(); reloj = setInterval(() => { if (hecho && alHost && Date.now() - ultHost > 14000) { const c = alHost; alHost = null; c.close(); otra(300) } }, 3000);
+    conecta(); reloj = setInterval(() => { if (hecho && alHost && Date.now() - ultHost > 14000) { const c = alHost; alHost = null; c.close(); otra(200) } }, 3000);
   });
   S.dice = m => { if (alHost?.open) alHost.send(m) };
   S.mia = a => { const s = vista; return !!s && s.mia === a };
@@ -1104,12 +1157,16 @@ $('son').onclick=()=>{sonido=!sonido;pon('sinfondo-son',+sonido+'');ajustes()};$
 $('otra').onclick=()=>{$('reglas').close();deja()};$('cambiar').onclick=()=>{$('final').close();deja()};$('invita').onclick=comparte;$('rev').onclick=empieza;
 $('final').oncancel=e=>{e.preventDefault();$('final').close();deja()};
 
-try{
-  M.inicia($('lienzo'));M.alMedir=marco;M.alTocar(cuenta);ajustes();
+/* sin 3D (teléfonos o navegadores muy viejos) el juego sigue con las tarjetas */
+function sencilla(){let m='';const e=t=>()=>new Promise(o=>setTimeout(o,t)),n=()=>{};return{partida:n,estado:n,salta:e(90),tira:e(500),guarda:n,monedas:n,marca:n,camara(x){m=x},hueco:n,foto:()=>'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==',alTocar:n,veloz:n,modo:()=>m,mueve:n}}
+try{M.inicia($('lienzo'))}catch(e){console.error(e);M=sencilla();$('ver').hidden=true;$('que').textContent='Este navegador no puede mostrar la mesa en 3D, pero igual puedes jugar con las tarjetas.'}
+self.mesa3d=M;
+{
+  M.alMedir=marco;M.alTocar(cuenta);ajustes();
   portada();const m=/^#sala-([A-Za-z0-9]{5})$/.exec(location.hash);if(m){$('ucod').value=m[1].toUpperCase();$('unom').value=lee('sinfondo-ns-nombre')||'';const mia=JSON.parse(lee('sinfondo-ns-sala')||'null');if(mia?.cod==m[1].toUpperCase())abreSala(mia);else if($('unom').value)une1(m[1]);else ve('unir')}
   if('serviceWorker'in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   setInterval(()=>{if(document.hidden&&enlinea()&&G)M.mueve(.5)},500);
-}catch(e){console.error(e);$('que').textContent='Este navegador no pudo abrir la mesa en 3D. Prueba con otro navegador o con otro teléfono.'}
+}
 }
 </script>
 </body>
